@@ -6,7 +6,7 @@
   const LINES = {
     // The right move
     right: [
-      { t: 'Malacius, malacius!', say: '[pleased] Malacius, malacius!' },
+      { t: 'Malačius!', say: '[pleased] Malačius!' },
       { t: 'Šaunuolis!', say: '[pleased] Šaunuolis!' },
       { t: 'O, bachūras!', say: '[impressed] O, bahūras!' /* "ch" was read as "č" */ },
       { t: 'Davai, judam toliau!', say: '[upbeat] Davai, judam toliau!' },
