@@ -26,7 +26,7 @@
       '<div class="warn band"><p class="in"><strong>Tai žaidimas, o ne leidimas dirbti.</strong> Jis paremtas Lietuvos taisyklėmis ir padeda suprasti bei suplanuoti darbus. Skydelį, įvadą, vonią ir galutinius matavimus palik atestuotam elektrikui. Prieš įjungiant elektrą, tegul jis patikrina ir visa kita.</p></div>' +
       '<main class="jobs band"><div class="in"><h2>Darbai tokia tvarka, kokia jie atliekami iš tikrųjų</h2><ol>' +
       jobs.map((j, i) => '<li class="' + (j.id in done ? 'done' : j === next ? 'next' : '') + '"><button data-job="' + j.id + '"><span class="num">' + (i + 1) + '</span><span><b>' + j.title + '</b><small>' + Game.rooms[j.room] + '</small></span><span class="tag">' + (j.id in done ? (done[j.id] ? done[j.id] + ' ' + plural(done[j.id], 'klaida', 'klaidos', 'klaidų') : 'Be klaidų') : j.pro ? 'Elektriko darbas' : '') + '</span></button></li>').join('') +
-      '</ol><div class="acts" style="margin-top:24px"><button class="btn" data-go="cheat-sheet">Atidaryti špargalę</button>' + (count ? '<button class="btn" data-clear>Ištrinti pažangą</button>' : '') + '</div></div></main>';
+      '</ol><div class="acts" style="margin-top:24px"><button class="btn" data-go="cheat-sheet">Atidaryti špargalkę</button>' + (count ? '<button class="btn" data-clear>Ištrinti pažangą</button>' : '') + '</div></div></main>';
   }
 
   function jobScreen(job) {
@@ -49,8 +49,8 @@
         done[job.id] = job.id in done ? Math.min(done[job.id], slips) : slips;
         save();
         const next = jobs[n + 1], all = !nextJob(), f = document.getElementById('finish');
-        f.innerHTML = '<div class="finish"><h2>' + (all ? 'Butas šviečia' : 'Darbas atliktas') + '</h2><p>' + (slips ? 'Padarei ' + slips + ' ' + plural(slips, 'klaidą', 'klaidas', 'klaidų') + '. Čia jos nieko nekainuoja.' : 'Be klaidų.') + (job.kind === 'bench' && job.id !== 'panel' && !/socket|extend/.test(job.id) ? ' Paspaudyk jungiklius lentoje ir išbandyk savo schemą.' : '') + (all ? ' Visi 14 darbų atlikti. Špargalė pravers tikram remontui.' : '') + '</p><div class="acts">' +
-          (next ? '<button class="btn go" data-job="' + next.id + '">Toliau: ' + next.title + '</button>' : '<button class="btn go" data-go="home">Pažiūrėti butą</button>') + (all ? '<button class="btn" data-go="cheat-sheet">Špargalė</button>' : '') + '</div></div>';
+        f.innerHTML = '<div class="finish"><h2>' + (all ? 'Butas šviečia' : 'Darbas atliktas') + '</h2><p>' + (slips ? 'Padarei ' + slips + ' ' + plural(slips, 'klaidą', 'klaidas', 'klaidų') + '. Čia jos nieko nekainuoja.' : 'Be klaidų.') + (job.kind === 'bench' && job.id !== 'panel' && !/socket|extend/.test(job.id) ? ' Paspaudyk jungiklius lentoje ir išbandyk savo schemą.' : '') + (all ? ' Visi 14 darbų atlikti. Špargalkė pravers tikram remontui.' : '') + '</p><div class="acts">' +
+          (next ? '<button class="btn go" data-job="' + next.id + '">Toliau: ' + next.title + '</button>' : '<button class="btn go" data-go="home">Pažiūrėti butą</button>') + (all ? '<button class="btn" data-go="cheat-sheet">Špargalkė</button>' : '') + '</div></div>';
         f.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       },
     };
@@ -71,7 +71,7 @@
 
   function sheet() {
     const t = (rows) => '<table>' + rows.map((r) => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '</table>';
-    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>Špargalė</h1><p>Svarbiausi skaičiai ir sąvokos</p></div></div></header><main class="band"><div class="in sheet"><div class="cols"><div><h2>Prieš ką nors liesdamas</h2>' +
+    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>Špargalkė</h1><p>Svarbiausi skaičiai ir sąvokos</p></div></div></header><main class="band"><div class="in sheet"><div class="cols"><div><h2>Prieš ką nors liesdamas</h2>' +
       t([['1. Išjunk', 'Įvadinį kirtiklį, ne tik užrašytą automatą'], ['2. Užrakink', 'Spyna ir ženklas „Neįjungti!“'], ['3. Išbandyk', 'Dvipolį indikatorių ant šaltinio, kuriame tikrai yra įtampa'], ['4. Patikrink', 'L–N, L–PE ir N–PE visur turi būti 0 V'], ['5. Vėl išbandyk', 'Indikatorių ant to paties šaltinio']]) +
       '<h2>Laidų spalvos</h2>' + t([['Ruda, juoda, pilka', 'Fazė, taip pat fazė po jungiklio'], ['Mėlyna', 'Tik nulis (neutralusis laidas)'], ['Geltona-žalia', 'Tik apsauginis įžeminimas (PE)']]) +
       '<h2>Kabelis ir automatas</h2>' + t([['Apšvietimas', '1,5 mm², 10 A'], ['Rozetės', '2,5 mm², 16 A, 30 mA nuotėkio relė'], ['Vienfazė kaitlentė, 7 kW', '6 mm², 32 A, atskiras kabelis'], ['Daugiau kaip 16 A', 'Visada atskiras kabelis iš skydelio']]) + '</div><div><h2>Kur tiesiami paslėpti kabeliai</h2>' +
