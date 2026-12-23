@@ -103,3 +103,12 @@ test('Vytas has at least five lines for every moment and never repeats one early
     assert.notEqual(next(kind).id, round[n - 1], kind);
   }
 });
+test('every line Vytas says has a recording and the music file exists', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  global.self = {};
+  require('../js/recordings.js');
+  const { vytas, music } = global.self.Recordings;
+  const ids = Object.entries(LINES).flatMap(([k, l]) => l.map((_, i) => k + '-' + (i + 1)));
+  assert.deepEqual([...vytas].sort(), ids.sort());
+  for (const f of [...vytas.map((v) => 'vytas/' + v), ...music]) assert.ok(fs.statSync(path.join(__dirname, '../audio', f + '.mp3')).size > 2000, f);
+});
