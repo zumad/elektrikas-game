@@ -4,5 +4,5 @@ self.Recordings = {
   // audio/vytas/<kind>-<number>.mp3, numbered as in lines.js
   vytas: Object.entries({ right: 12, wrong: 12, tool: 10, bang: 5, done: 6, hello: 5 })
     .flatMap(([kind, n]) => Array.from({ length: n }, (_, i) => kind + '-' + (i + 1))),
-  music: ['muzika'],
+  music: ['muzika', 'muzika-tyli'], // the second is for phones that ignore the volume slider
 };

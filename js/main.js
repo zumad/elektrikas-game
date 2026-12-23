@@ -21,7 +21,7 @@
     const next = nextJob(), count = jobs.filter((j) => j.id in done).length;
     const rooms = {};
     for (const r in Game.rooms) { const own = jobs.filter((j) => j.room === r); rooms[r] = own.filter((j) => j.id in done).length / own.length; }
-    app.innerHTML = '<header class="hero band"><div class="in"><div><h1>Atnaujink buto elektrą</h1><div class="vytas">' + Vytas.picture('happy') + '<div class="bubble"><p class="quip">Sveikas! Aš – elektrikas Vytas.</p><p>Trys kambariai, sena aliuminio instaliacija ir 14 darbų: nuo elektros išjungimo iki naujo skydelio patikros. Aš sakau, ką daryti, tu darai. O jei ką ne taip sujungsi, tai ir išgirsi.</p></div></div><button class="btn go" data-job="' + (next ? next.id : jobs[0].id) + '">' + (next ? (count ? 'Tęsti: ' : 'Pradėti: ') + next.title : 'Žaisti iš pradžių') + '</button><p class="count">Atlikta darbų: ' + count + ' iš ' + jobs.length + '</p><div class="sounds">' + Vytas.toggles() + '</div></div>' +
+    app.innerHTML = '<header class="hero band"><div class="in"><div><h1>Atnaujink buto elektrą</h1><div class="vytas">' + Vytas.picture('happy') + '<div class="bubble"><p class="quip">Sveikas! Aš – elektrikas Vytas.</p><p>Trys kambariai, sena aliuminio instaliacija ir 14 darbų: nuo elektros išjungimo iki naujo skydelio patikros. Aš sakau, ką daryti, tu darai. O jei ką ne taip sujungsi, tai ir išgirsi.</p></div></div><button class="btn go" data-job="' + (next ? next.id : jobs[0].id) + '">' + (next ? (count ? 'Tęsti: ' : 'Pradėti: ') + next.title : 'Žaisti iš pradžių') + '</button><p class="count">Atlikta darbų: ' + count + ' iš ' + jobs.length + '</p><div class="sounds">' + Vytas.controls() + '</div></div>' +
       Draw.plan(rooms, jobs.map((j, i) => ({ id: j.id, n: i + 1, title: j.title, x: PINS[j.id][0], y: PINS[j.id][1], done: j.id in done, next: j === next }))) + '</div></header>' +
       '<div class="warn band"><p class="in"><strong>Tai žaidimas, o ne leidimas dirbti.</strong> Jis paremtas Lietuvos taisyklėmis ir padeda suprasti bei suplanuoti darbus. Skydelį, įvadą, vonią ir galutinius matavimus palik atestuotam elektrikui. Prieš įjungiant elektrą, tegul jis patikrina ir visa kita.</p></div>' +
       '<main class="jobs band"><div class="in"><h2>Darbai tokia tvarka, kokia jie atliekami iš tikrųjų</h2><ol>' +
@@ -31,7 +31,7 @@
 
   function jobScreen(job) {
     const n = jobs.indexOf(job);
-    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>' + job.title + '</h1><p>' + (n + 1) + ' darbas · ' + Game.rooms[job.room] + '</p></div><div class="sounds">' + Vytas.toggles() + '</div></div></header>' +
+    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>' + job.title + '</h1><p>' + (n + 1) + ' darbas · ' + Game.rooms[job.room] + '</p></div><div class="sounds">' + Vytas.controls() + '</div></div></header>' +
       '<main class="band"><div class="in job"><div><div id="vytas" class="vytas"></div><div id="stage"></div><div id="finish" aria-live="polite"></div></div><aside><h2>Tikrame darbe</h2>' +
       (job.pro ? '<p class="pro" style="margin-top:12px">Šį darbą išmok, kad galėtum susikalbėti su elektriku ir įvertinti rezultatą. Pats jo nedaryk.</p>' : '') +
       '<ul>' + job.facts.map((f) => '<li>' + f + '</li>').join('') + '</ul></aside></div></main>';

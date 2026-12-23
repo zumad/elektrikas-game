@@ -8,7 +8,7 @@ It is for understanding and planning. Panel, supply, bathroom and final measurem
 
 Open `index.html` in a browser. There is nothing to install or build. `npm start` serves it on port 8000 if you prefer (needs Python 3).
 
-Elektrikas Vytas gives the instructions and comments on every move, sometimes with builder's swearing. His voice and the music were made with ElevenLabs, and each has its own on/off button. If you change a line in `js/lines.js`, record it again or take its name out of `js/recordings.js`.
+Elektrikas Vytas gives the instructions and comments on every move, sometimes with builder's swearing. His voice and the music were made with ElevenLabs, and each has its own on/off button and volume slider. If you change a line in `js/lines.js`, record it again or take its name out of `js/recordings.js`.
 
 ## Code
 

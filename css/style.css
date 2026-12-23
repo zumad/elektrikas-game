@@ -78,9 +78,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #vytas:is([data-kind=right], [data-kind=done]) { --panel: var(--say-good); }
 #vytas:is([data-kind=wrong], [data-kind=tool], [data-kind=bang]) { --panel: var(--say-bad); }
 .hero .vytas { margin-top: 18px; }
-.sounds { display: flex; flex-wrap: wrap; gap: 8px; }
+.sounds { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.sound { display: flex; align-items: center; gap: 10px; }
+.sound .btn { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; }
+.sound svg { width: 24px; height: 24px; flex: none; }
+.sound svg path[class] { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.sound[data-on=true] .off, .sound[data-on=false] .on { display: none; }
+.sound input { width: 110px; height: 44px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+.top .sound input { accent-color: var(--lime); }
 .top .sounds { margin-left: auto; }
-.hero .sound { margin-top: 12px; }
+.hero .sounds { margin-top: 14px; }
+.hero .sound .btn { margin-top: 0; }
 .board { border-radius: 8px; background: #d9d6d2; overflow-x: auto; }
 .board svg { display: block; width: 100%; min-width: 600px; height: auto; user-select: none; -webkit-user-select: none; }
 .board.fit svg { min-width: 0; }
@@ -166,6 +174,9 @@ aside li { padding-top: 12px; border-top: 1px solid var(--line); }
 @media (max-width: 560px) {
   .size > div { grid-template-columns: minmax(0, 1fr); }
   .top .in { gap: 10px; flex-wrap: wrap; }
+  .top .sounds { margin-left: 0; width: 100%; flex-wrap: nowrap; }
+  .sound { flex: 1; gap: 8px; }
+  .sound input { flex: 1; width: 40px; }
   .vytas { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; }
   .bubble { padding: 9px 12px; }
   .bubble .quip { font-size: 19px; }

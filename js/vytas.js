@@ -4,8 +4,16 @@
   const { Lines, Recordings } = root;
   const pick = Lines.makeBag();
   const KEY = 'elektrikas-garsas';
-  const sound = { voice: true, music: true };
+  // Slider positions, 0 to 100. The starting ones are the loudness that testing settled on.
+  const sound = { voiceLevel: 75, musicLevel: 33, voice: true, music: true };
   try { Object.assign(sound, JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* defaults */ }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(sound)); } catch (e) { /* this visit only */ } };
+  // Squared, because ears hear equal steps that way.
+  const gain = (k) => (sound[k + 'Level'] / 100) ** 2;
+  // iPhones keep every sound at full volume, so there we offer on and off only and use a quieter music file.
+  const probe = new Audio();
+  probe.volume = 0.5;
+  const canSet = probe.volume === 0.5;
 
   const MOOD = {
     calm: { brow: 'M42 55q7-4 14-1M66 54q7-3 14 1', eyes: 4, mouth: '<path d="M52 85q9 5 18 0" fill="none" stroke="#7b2f20" stroke-width="3" stroke-linecap="round"/>' },
@@ -28,45 +36,68 @@
   }
 
   /* Sound */
-  const QUIET = 0.35, DUCKED = 0.15; // the file itself is quiet too, because iPhones ignore the volume set here
   let voice = null, music = null;
   const has = { voice: () => Recordings.vytas.length > 0, music: () => Recordings.music.length > 0 };
   const talking = (on) => document.querySelectorAll('.face').forEach((f) => f.classList.toggle('talking', on));
+  /* The music steps back while Vytas talks. */
+  const setMusic = () => { if (music) music.volume = gain('music') * (voice ? 0.43 : 1); };
   function speak(id) {
-    if (voice) { voice.pause(); voice = null; talking(false); if (music) music.volume = QUIET; }
+    if (voice) { voice.pause(); voice = null; talking(false); setMusic(); }
     if (!sound.voice || !Recordings.vytas.includes(id)) return;
     const a = voice = new Audio('audio/vytas/' + id + '.mp3');
-    const stop = () => { if (voice === a) { voice = null; talking(false); } if (music) music.volume = QUIET; };
+    const stop = () => { if (voice === a) { voice = null; talking(false); } setMusic(); };
     a.addEventListener('ended', stop);
     a.addEventListener('error', stop);
-    if (music) music.volume = DUCKED; // let him be heard
+    a.volume = gain('voice');
+    setMusic();
     a.play().then(() => talking(true)).catch(stop);
   }
   function playMusic() {
     if (!sound.music || !has.music()) { if (music) music.pause(); return; }
     if (!music) {
-      music = new Audio('audio/' + Recordings.music[0] + '.mp3');
+      music = new Audio('audio/' + Recordings.music[canSet ? 0 : 1] + '.mp3');
       music.loop = true;
-      music.volume = QUIET;
+      setMusic();
     }
     music.play().catch(() => { /* the browser wants a press first; the next press tries again */ });
   }
-  function toggles() {
-    const b = (k, name) => (has[k]() ? '<button class="btn sound" data-sound="' + k + '" aria-pressed="' + sound[k] + '">' + name + (sound[k] ? ' įjungta' : ' išjungta') + '</button>' : '');
-    return b('voice', 'Vyto kalba') + b('music', 'Muzika');
+  function controls() {
+    const one = (k, name) => (has[k]() ? '<div class="sound" data-on="' + sound[k] + '"><button class="btn" data-sound="' + k + '" aria-pressed="' + sound[k] + '" aria-label="' + name + ': garsas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="on" d="M16 8.500q3 3.500 0 7M18.500 5.500q5.500 6.500 0 13" /><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg>' + name + '</button>' +
+      (canSet ? '<input type="range" min="0" max="100" data-level="' + k + '" value="' + (sound[k] ? sound[k + 'Level'] : 0) + '" aria-label="' + name + ': garsumas">' : '') + '</div>' : '');
+    return one('voice', 'Vytas') + one('music', 'Muzika');
+  }
+  function refresh(k) {
+    const box = document.querySelector('[data-sound="' + k + '"]').parentElement, range = box.querySelector('input');
+    box.dataset.on = sound[k];
+    box.firstElementChild.setAttribute('aria-pressed', sound[k]);
+    if (range && document.activeElement !== range) range.value = sound[k] ? sound[k + 'Level'] : 0;
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-sound]');
     if (b) {
       const k = b.dataset.sound;
       sound[k] = !sound[k];
-      try { localStorage.setItem(KEY, JSON.stringify(sound)); } catch (err) { /* this visit only */ }
-      if (k === 'voice' && !sound.voice) speak(null);
-      const holder = b.parentElement;
-      holder.innerHTML = toggles();
-      holder.querySelector('[data-sound="' + k + '"]').focus();
+      keep();
+      if (k === 'voice') speak(sound.voice ? pick('hello').id : null);
+      refresh(k);
     }
     playMusic();
+  });
+  document.addEventListener('input', (e) => {
+    const k = e.target.dataset.level;
+    if (!k) return;
+    const v = +e.target.value;
+    sound[k] = v > 0; // all the way down is off; the last level comes back with the button
+    if (v) sound[k + 'Level'] = v;
+    if (voice) voice.volume = sound.voice ? gain('voice') : 0;
+    setMusic();
+    if (k === 'music') playMusic();
+    refresh(k);
+  });
+  document.addEventListener('change', (e) => {
+    if (!e.target.dataset.level) return;
+    keep();
+    if (e.target.dataset.level === 'voice' && !voice) speak(pick('hello').id); // a sample at the new level
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (music) music.pause(); if (voice) speak(null); } else if (music) playMusic(); });
 
@@ -94,5 +125,5 @@
     };
   }
 
-  root.Vytas = { picture, mount, toggles, hush: () => speak(null) };
+  root.Vytas = { picture, mount, controls, hush: () => speak(null) };
 })(self);
