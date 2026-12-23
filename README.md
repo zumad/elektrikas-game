@@ -22,6 +22,7 @@ Elektrikas Vytas gives the instructions and comments on every move, sometimes wi
 | `js/engines.js` | How each kind of job is played |
 | `js/lines.js` | Everything elektrikas Vytas says |
 | `js/recordings.js` | Which lines and music have a sound file in `audio/` |
+| `js/numbers.js` | Worked calculations and trivia for each job |
 | `js/legend.js` | The box that explains the letters, and which ones each job shows |
 | `js/vytas.js` | Vytas's picture, bubble, voice and the music |
 | `js/main.js` | Screens, navigation, saved progress |

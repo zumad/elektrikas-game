@@ -16,7 +16,9 @@
     V: ['V', 'Voltai, įtampa. Rozetėje 230 V'],
     A: ['A', 'Amperai, srovė'],
     mA: ['mA', 'Miliamperai. 1000 mA = 1 A'],
-    kW: ['kW', 'Kilovatai, galia'],
+    W: ['W', 'Vatai, galia'],
+    kW: ['kW', 'Kilovatai. 1 kW = 1000 W'],
+    kWh: ['kWh', 'Kilovatvalandės, sunaudota energija. 1000 Wh = 1 kWh'],
     mm2: ['mm²', 'Gyslos skerspjūvis (storis). 3×2,5 reiškia tris gyslas po 2,5 mm²'],
     ohm: ['Ω', 'Omai, varža'],
     Mohm: ['MΩ', 'Megaomai. Milijonas omų'],
@@ -28,25 +30,24 @@
   };
   const wires = ['L', 'N', 'PE'];
   const BY_JOB = {
-    safe: [...wires, 'onoff', 'V', 'ESO'],
-    remove: ['V', 'mm2'],
-    plan: ['A', 'mm2', 'kW', 'LED', 'ESO'],
-    route: [], // only centimetres
-    walls: ['mm2', 'Mohm', 'V'],
-    socket: [...wires, 'V', 'mm2'],
-    extend: [...wires, 'names', 'V', 'A', 'mA', 'mm2'],
-    switch: [...wires, 'Lsw', 'out', 'V', 'mm2'],
+    safe: [...wires, 'onoff', 'V', 'A', 'mA', 'ohm', 'ESO'],
+    remove: ['V', 'A', 'W', 'ohm', 'mm2'],
+    plan: ['V', 'A', 'W', 'kW', 'mm2', 'LED', 'ESO'],
+    route: ['A', 'mm2'],
+    walls: ['mm2', 'V', 'A', 'mA', 'ohm', 'Mohm'],
+    socket: [...wires, 'V', 'A', 'W', 'ohm', 'mm2'],
+    extend: [...wires, 'names', 'V', 'A', 'mA', 'W', 'mm2'],
+    switch: [...wires, 'Lsw', 'out', 'V', 'A', 'mA', 'W', 'kWh', 'LED', 'mm2'],
     twoway: [...wires, 'Ltwo', 'ways', 'V'],
-    lamp2: [...wires, 'Lsw', 'out', 'V'],
-    twogang: [...wires, 'Lsw', 'outs', 'V'],
-    bath: ['IP', 'IPX4', 'V', 'mA'],
-    panel: [...wires, 'B', 'A', 'mA'],
-    tests: ['PE', 'ohm', 'Mohm', 'V', 'A', 'mA', 'ms', 'B', 'ESO'],
+    lamp2: [...wires, 'Lsw', 'out', 'V', 'mA', 'LED'],
+    twogang: [...wires, 'Lsw', 'outs', 'V', 'A', 'W'],
+    bath: ['IP', 'IPX4', 'V', 'A', 'mA', 'W', 'ohm'],
+    panel: [...wires, 'B', 'V', 'A', 'mA', 'W', 'kW', 'ms'],
+    tests: ['PE', 'ohm', 'Mohm', 'V', 'A', 'mA', 'ms', 'mm2', 'B', 'ESO'],
   };
   const KEY = 'elektrikas-raides';
 
   function html(id) {
-    if (!BY_JOB[id].length) return '';
     let open = null;
     try { open = localStorage.getItem(KEY); } catch (e) { /* decide by the screen */ }
     // Beside the drawing on a wide screen; on a narrow one it would cover it, so it starts closed.

@@ -113,16 +113,30 @@ test('every line Vytas says has a recording and the music file exists', () => {
   for (const f of [...vytas.map((v) => 'vytas/' + v), ...music]) assert.ok(fs.statSync(path.join(__dirname, '../audio', f + '.mp3')).size > 2000, f);
 });
 
+/* Calculations */
+const { NUMBERS } = require('../js/numbers.js');
+test('every job has calculations and trivia, and the calculations are right', () => {
+  for (const j of jobs) {
+    assert.ok(NUMBERS[j.id].calc.length && NUMBERS[j.id].trivia.length, j.id);
+    for (const [title, , sum] of NUMBERS[j.id].calc) {
+      const plain = sum.replace(/mm²|[\p{L}Ω]/gu, '').replace(/ /g, '').replace(/,/g, '.');
+      const js = (s) => s.replace(/√/g, 'Math.sqrt').replace(/²/g, '**2').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+      const [left, right] = plain.split(/[=≈]/).map((s) => Function('return ' + js(s))());
+      assert.ok(Math.abs(left - right) <= Math.abs(left) * 0.03, title + ': ' + left + ' is not ' + right);
+    }
+  }
+});
+
 /* Legend */
 test('the legend explains every letter that a job uses', () => {
   const { LETTERS, BY_JOB } = require('../js/legend.js');
   const uses = {
-    V: /\d V(?!\p{L})/u, A: /\d A(?!\p{L})/u, mA: /\d mA/, kW: /\d kW/, mm2: /mm²/, ohm: /(^|[^M])Ω/, Mohm: /MΩ/, ms: /\d ms/,
+    V: /\d V(?!\p{L})/u, W: /\d W(?!\p{L})/u, kWh: /kWh/, A: /\d A(?!\p{L})/u, mA: /\d mA/, kW: /\d kW(?!h)/, mm2: /mm²/, ohm: /(^|[^M])Ω/, Mohm: /MΩ/, ms: /\d ms/,
     B: /"B\d\d|B32/, IP: /IP\d\d/, IPX4: /IPX4/, LED: /LED/, ESO: /ESO/, PE: /PE(?!\p{L})/u,
   };
   for (const j of jobs) {
     BY_JOB[j.id].forEach((k) => assert.ok(LETTERS[k], k));
-    const content = JSON.stringify(j);
+    const content = JSON.stringify([j, NUMBERS[j.id]]);
     for (const k in uses) if (uses[k].test(content)) assert.ok(BY_JOB[j.id].includes(k), j.id + ' uses ' + k);
   }
 });
@@ -131,5 +145,5 @@ test('index.html carries the fingerprints of the current files (npm run stamp)',
   const { stamp, page } = require('../tools/stamp.js');
   const html = require('node:fs').readFileSync(page, 'utf8');
   assert.equal(html, stamp(html));
-  assert.equal(html.match(/\?v=\w{8}"/g).length, 12);
+  assert.equal(html.match(/\?v=\w{8}"/g).length, 13);
 });

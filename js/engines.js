@@ -312,7 +312,7 @@
       if (p.breaker > iz) return { t: 'Gaisro pavojus: ' + num(p.cable) + ' mm² kabelis apšiltintoje sienoje atlaiko apie ' + num(iz) + ' A, o automatas nuolat praleidžia ' + p.breaker + ' A.' };
       if (c.max && p.breaker > c.max) return { t: 'Kabelis atlaikytų, bet rozetės skirtos tik ' + c.max + ' A. Pirma išsilydytų rozetė.' };
       if (p.breaker > c.breaker) return { t: 'Veiktų, bet šiai grandinei tai gerokai per daug. Mažesnis automatas greičiau atjungia gedimą.' };
-      return { ok: true, t: 'Apkrova ' + num(c.amps) + ' A ≤ automatas ' + p.breaker + ' A ≤ kabelis ' + num(iz) + ' A.' + (p.cable > c.cable ? ' Saugu, bet storiau, nei reikia: užtenka ' + num(c.cable) + ' mm², tokį ir lengviau sulenkti dėžutėje.' : '') };
+      return { ok: true, t: (c.watts ? c.watts + ' W ÷ 230 V = ' + num(c.amps) + ' A. ' : '') + 'Apkrova ' + num(c.amps) + ' A ≤ automatas ' + p.breaker + ' A ≤ kabelis ' + num(iz) + ' A.' + (p.cable > c.cable ? ' Saugu, bet storiau, nei reikia: užtenka ' + num(c.cable) + ' mm², tokį ir lengviau sulenkti dėžutėje.' : '') };
     }
     host.addEventListener('click', (e) => {
       const b = e.target.closest('[data-k]'), a = e.target.closest('[data-act]');

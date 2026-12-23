@@ -70,17 +70,18 @@
       id: 'plan', room: 'living', title: 'Parink kabelius ir automatus', kind: 'sizing',
       brief: 'Kiekvienai grandinei parink varinį kabelį ir automatinį jungiklį. Automatas saugo kabelį, todėl turi išsijungti anksčiau, nei kabelis perkaista.',
       circuits: [
-        { id: 'light', name: 'Viso buto apšvietimas', note: 'LED, apie 0,3 kW', amps: 1.5, cable: 1.5, breaker: 10 },
+        { id: 'light', name: 'Viso buto apšvietimas', note: 'LED, apie 0,3 kW', watts: 300, amps: 1.3, cable: 1.5, breaker: 10 },
         { id: 'sock', name: 'Miegamojo ir svetainės rozetės', note: '16 A rozetės', amps: 12, max: 16, cable: 2.5, breaker: 16 },
         { id: 'kit', name: 'Virtuvės stalviršio rozetės', note: '16 A rozetės, virdulys ir skrudintuvas', amps: 15, max: 16, cable: 2.5, breaker: 16 },
-        { id: 'bath', name: 'Vonia, skalbyklė', note: '2,3 kW, 16 A rozetė', amps: 10, max: 16, cable: 2.5, breaker: 16 },
-        { id: 'hob', name: 'Kaitlentė (vienfazė)', note: '7,2 kW, jungiama tiesiai prie kabelio', amps: 31.3, cable: 6, breaker: 32 },
+        { id: 'bath', name: 'Vonia, skalbyklė', note: '2,3 kW, 16 A rozetė', watts: 2300, amps: 10, max: 16, cable: 2.5, breaker: 16 },
+        { id: 'hob', name: 'Kaitlentė (vienfazė)', note: '7,2 kW, jungiama tiesiai prie kabelio', watts: 7200, amps: 31.3, cable: 6, breaker: 32 },
       ],
-      cables: [{ s: 1.5, iz: 14.5 }, { s: 2.5, iz: 19.5 }, { s: 4, iz: 26 }, { s: 6, iz: 34 }],
+      // IEC 60364-5-52, method A2: a multi-core PVC cable in conduit in an insulated wall, two loaded cores, 30 °C
+      cables: [{ s: 1.5, iz: 14 }, { s: 2.5, iz: 18.5 }, { s: 4, iz: 25 }, { s: 6, iz: 32 }],
       breakers: [10, 16, 25, 32],
       facts: [
         'Galvok kaip apie grandinę: prietaisų srovė ≤ automato srovė ≤ srovė, kurią atlaiko kabelis.',
-        'Čia imamas blogiausias įprastas atvejis, varis vamzdyje apšiltintoje sienoje: 14,5, 19,5, 26 ir 34 A.',
+        'Čia imamas blogiausias įprastas atvejis, varinis kabelis vamzdyje apšiltintoje sienoje: 14, 18,5, 25 ir 32 A.',
         'Svarbi ir pati rozetė. 16 A rozetė su 25 A automatu gali išsilydyti, o automatas neišsijungs.',
         'Didesnės nei 16 A srovės prietaisui reikia atskiro kabelio iš skydelio. Daug kaitlenčių jungiama prie trijų fazių penkių plonesnių gyslų kabeliu: žiūrėk kaitlentės schemą.',
         'Viskas turi tilpti į leistinąją naudoti galią, nurodytą sutartyje. Dėl 7 kW kaitlentės ją gali tekti didinti per ESO.',
@@ -402,7 +403,7 @@
       brief: 'Viskas sujungta, bet dar išjungta. Elektrikas matuoja kiekvieną grandinę. Perskaityk prietaiso rodmenį ir nuspręsk.',
       quiz: [
         {
-          q: 'Įžeminimo laidas nuo skydelio iki miegamojo rozetės. Gerai ar blogai?', meter: ['0,4', 'Ω', 'Įžeminimo laido varža'],
+          q: 'Įžeminimo laidas nuo skydelio iki miegamojo rozetės. Gerai ar blogai?', meter: ['0,2', 'Ω', 'Įžeminimo laido varža'],
           opts: [
             { t: 'Gerai, tęsiam', ok: true, why: 'Teisingai. Kelios dešimtosios omo dalys reiškia, kad laidas niekur nenutrūkęs.' },
             { t: 'Blogai, turėtų rodyti begalybę', why: 'Begalybė reikštų, kad įžeminimo laidas nutrūkęs. Čia varža turi būti artima nuliui.' },
@@ -412,7 +413,7 @@
           q: 'Svetainės rozečių izoliacija tarp fazės ir įžeminimo, visi prietaisai ištraukti. Gerai ar blogai?', meter: ['0,08', 'MΩ', 'Izoliacijos varža, 500 V'],
           opts: [
             { t: 'Blogai, prieš įjungiant reikia rasti gedimą', ok: true, why: 'Teisingai. Įprasta riba yra 1 MΩ, o naujas kabelis rodo šimtus. Kažkas pažeista: kabelį pervėrė varžtas arba už rozetės prispausta gysla.' },
-            { t: 'Gerai, tinka viskas, kas daugiau už nulį', why: 'Esant 0,08 MΩ, per pažeistą izoliaciją teka srovė. Ji gali išjungti nuotėkio relę arba pamažu svilinti izoliaciją sienoje.' },
+            { t: 'Gerai, tinka viskas, kas daugiau už nulį', why: 'Per tokią izoliaciją nuteka apie 2,9 mA (230 V ÷ 80 000 Ω). Pažeista vieta laikui bėgant blogėja: gali imti išjunginėti nuotėkio relę arba svilinti izoliaciją sienoje.' },
           ],
         },
         {

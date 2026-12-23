@@ -126,12 +126,20 @@ aside li { padding-top: 12px; border-top: 1px solid var(--line); }
 .swatch.n { background: #1f6fd6; }
 .swatch.pe { background: repeating-linear-gradient(90deg, #3f9b2f 0 5px, #f2dc1f 5px 10px); }
 /* Room to scroll the page out from under the legend */
-main:has(+ .legend) { padding-bottom: 60px; }
-main:has(+ .legend[open]) { padding-bottom: min(46vh + 70px, 450px); }
+main:has(+ .legend) aside { margin-bottom: 40px; }
+main:has(+ .legend[open]) aside { margin-bottom: min(46vh + 30px, 410px); }
 
 .finish { margin-top: 16px; padding: 20px; background: var(--good); color: #fff; border-radius: 8px; }
 .finish p { margin-top: 6px; }
 .finish .acts { margin-top: 14px; }
+
+/* Calculations and trivia */
+.numbers { margin-top: 32px; }
+.calcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 22px 28px; margin: 14px 0 30px; }
+.calcs p { margin-top: 8px; }
+.numbers .words { color: var(--soft); }
+.numbers .sum { font: 700 21px/1.25 var(--head); background: var(--panel); border-radius: 6px; padding: 10px 12px; }
+.numbers ul { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 10px; max-width: 72ch; }
 
 /* Questions */
 .quiz { background: var(--panel); border-radius: 8px; padding: clamp(16px, 3vw, 28px); }
