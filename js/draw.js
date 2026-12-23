@@ -32,12 +32,12 @@
 
   /* Floor plan of the flat; rooms brighten as their jobs are finished. */
   function plan(rooms, pins) {
-    const lit = (id) => 'color-mix(in srgb, #ffe58a ' + Math.round(rooms[id] * 100) + '%, #2b4468)';
+    const lit = (id) => 'color-mix(in srgb, #ffe58a ' + Math.round(rooms[id] * 100) + '%, #c6d1de)';
     const rect = (x, y, a, b, f) => '<rect x="' + x + '" y="' + y + '" width="' + a + '" height="' + b + '" fill="' + f + '"/>';
-    const f = '#ffffff30';
-    const name = (x, y, s, id) => '<text x="' + x + '" y="' + y + '" font-size="19" font-weight="700" font-family="Barlow Semi Condensed, Arial Narrow, sans-serif" fill="' + (rooms[id] > 0.45 ? '#10213a' : '#fff') + '">' + s + '</text>';
+    const f = '#ffffff80';
+    const name = (x, y, s) => '<text x="' + x + '" y="' + y + '" font-size="19" font-weight="700" font-family="Barlow Semi Condensed, Arial Narrow, sans-serif" fill="' + '#10213a' + '">' + s + '</text>';
     return '<svg class="plan" viewBox="0 0 800 480" role="group" aria-label="Buto planas su sunumeruotais darbais">' +
-      rect(10, 10, 780, 460, '#06254d') +
+      rect(10, 10, 780, 460, '#0b4fa8') +
       rect(24, 24, 250, 432, lit('bedroom')) + rect(286, 24, 300, 432, lit('living')) + rect(598, 24, 178, 200, lit('bath')) + rect(598, 236, 178, 220, lit('hall')) +
       // bed, sofa, table, kitchen, bath, washer
       rect(40, 250, 120, 180, f) + rect(48, 260, 48, 40, f) + rect(104, 260, 48, 40, f) + rect(300, 330, 150, 60, f) + rect(300, 390, 150, 24, f) +
@@ -47,7 +47,7 @@
       rect(272, 380, 16, 60, '#8fb4e6') + rect(584, 270, 16, 60, '#8fb4e6') + rect(650, 222, 60, 16, '#8fb4e6') + rect(774, 340, 16, 66, '#8fb4e6') +
       rect(90, 10, 110, 14, '#cfe6ff') + rect(370, 456, 130, 14, '#cfe6ff') +
       rect(612, 384, 44, 58, '#e9edf2') + rect(618, 394, 32, 12, '#26282b') + rect(618, 414, 32, 12, '#26282b') +
-      name(40, 52, 'Miegamasis', 'bedroom') + name(300, 112, 'Svetainė su virtuve', 'living') + name(612, 212, 'Vonia', 'bath') + name(612, 264, 'Koridorius', 'hall') +
+      name(40, 52, 'Miegamasis') + name(300, 112, 'Svetainė su virtuve') + name(612, 212, 'Vonia') + name(612, 264, 'Koridorius') +
       pins.map((p) => '<g class="pin" tabindex="0" role="button" data-job="' + p.id + '" aria-label="Darbas ' + p.n + ': ' + p.title + (p.done ? ', atliktas' : '') + '"><circle cx="' + p.x + '" cy="' + p.y + '" r="24" fill="' + (p.done ? '#1c7a3d' : p.next ? '#d3e21d' : '#fff') + '" stroke="#06254d" stroke-width="3"/><text x="' + p.x + '" y="' + (p.y + 7) + '" text-anchor="middle" font-size="20" font-weight="700" fill="' + (p.done ? '#fff' : '#10213a') + '" pointer-events="none">' + p.n + '</text></g>').join('') +
       '</svg>';
   }

@@ -28,17 +28,18 @@
   }
 
   /* Sound */
+  const QUIET = 0.35, DUCKED = 0.15; // the file itself is quiet too, because iPhones ignore the volume set here
   let voice = null, music = null;
   const has = { voice: () => Recordings.vytas.length > 0, music: () => Recordings.music.length > 0 };
   const talking = (on) => document.querySelectorAll('.face').forEach((f) => f.classList.toggle('talking', on));
   function speak(id) {
-    if (voice) { voice.pause(); voice = null; talking(false); if (music) music.volume = 0.22; }
+    if (voice) { voice.pause(); voice = null; talking(false); if (music) music.volume = QUIET; }
     if (!sound.voice || !Recordings.vytas.includes(id)) return;
     const a = voice = new Audio('audio/vytas/' + id + '.mp3');
-    const stop = () => { if (voice === a) { voice = null; talking(false); } if (music) music.volume = 0.22; };
+    const stop = () => { if (voice === a) { voice = null; talking(false); } if (music) music.volume = QUIET; };
     a.addEventListener('ended', stop);
     a.addEventListener('error', stop);
-    if (music) music.volume = 0.08; // let him be heard
+    if (music) music.volume = DUCKED; // let him be heard
     a.play().then(() => talking(true)).catch(stop);
   }
   function playMusic() {
@@ -46,7 +47,7 @@
     if (!music) {
       music = new Audio('audio/' + Recordings.music[0] + '.mp3');
       music.loop = true;
-      music.volume = 0.22;
+      music.volume = QUIET;
     }
     music.play().catch(() => { /* the browser wants a press first; the next press tries again */ });
   }
