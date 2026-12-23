@@ -126,3 +126,10 @@ test('the legend explains every letter that a job uses', () => {
     for (const k in uses) if (uses[k].test(content)) assert.ok(BY_JOB[j.id].includes(k), j.id + ' uses ' + k);
   }
 });
+
+test('index.html carries the fingerprints of the current files (npm run stamp)', () => {
+  const { stamp, page } = require('../tools/stamp.js');
+  const html = require('node:fs').readFileSync(page, 'utf8');
+  assert.equal(html, stamp(html));
+  assert.equal(html.match(/\?v=\w{8}"/g).length, 12);
+});

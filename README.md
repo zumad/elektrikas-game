@@ -27,3 +27,7 @@ Elektrikas Vytas gives the instructions and comments on every move, sometimes wi
 | `js/main.js` | Screens, navigation, saved progress |
 
 `npm test` runs the rule tests (Node 18 or newer). Sources for the wiring rules are listed in the game's cheat sheet.
+
+## Publishing
+
+GitHub Pages serves this branch at https://zumad.github.io/elektrikas-game/. After changing anything in `js/` or `css/`, run `npm run stamp` before committing. It updates the `?v=` fingerprints in `index.html`, so players get the new files after a refresh. A test fails if you forget.
