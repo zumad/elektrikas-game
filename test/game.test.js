@@ -89,3 +89,17 @@ test('every step uses a tool that is on the belt, and every question has one rig
     [...(j.prep || []), ...(j.quiz || [])].forEach((q) => assert.equal(q.opts.filter((o) => o.ok).length, 1));
   }
 });
+
+/* Vytas */
+const { LINES, makeBag } = require('../js/lines.js');
+test('Vytas has at least five lines for every moment and never repeats one early', () => {
+  const next = makeBag();
+  for (const kind in LINES) {
+    const n = LINES[kind].length;
+    assert.ok(n >= 5, kind);
+    assert.equal(new Set(LINES[kind].map((l) => l.t)).size, n, kind);
+    const round = Array.from({ length: n }, () => next(kind).id);
+    assert.equal(new Set(round).size, n, kind);
+    assert.notEqual(next(kind).id, round[n - 1], kind);
+  }
+});

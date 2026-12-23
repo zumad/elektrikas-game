@@ -1,7 +1,7 @@
 /* Screens, navigation and saved progress. */
 (function () {
   'use strict';
-  const { Game, Draw, Engines } = self;
+  const { Game, Draw, Engines, Vytas } = self;
   const app = document.getElementById('app');
   const KEY = 'elektrikas-v1';
   const PINS = {
@@ -21,7 +21,7 @@
     const next = nextJob(), count = jobs.filter((j) => j.id in done).length;
     const rooms = {};
     for (const r in Game.rooms) { const own = jobs.filter((j) => j.room === r); rooms[r] = own.filter((j) => j.id in done).length / own.length; }
-    app.innerHTML = '<header class="hero band"><div class="in"><div><h1>Atnaujink buto elektrą</h1><p>Trys kambariai, sena aliuminio instaliacija ir 14 darbų: nuo elektros išjungimo iki naujo skydelio patikros. Su kiekvienu atliktu darbu butas po truputį nušvinta.</p><button class="btn go" data-job="' + (next ? next.id : jobs[0].id) + '">' + (next ? (count ? 'Tęsti: ' : 'Pradėti: ') + next.title : 'Žaisti iš pradžių') + '</button><p class="count">Atlikta darbų: ' + count + ' iš ' + jobs.length + '</p></div>' +
+    app.innerHTML = '<header class="hero band"><div class="in"><div><h1>Atnaujink buto elektrą</h1><div class="vytas">' + Vytas.picture('happy') + '<div class="bubble"><p class="quip">Sveikas! Aš – elektrikas Vytas.</p><p>Trys kambariai, sena aliuminio instaliacija ir 14 darbų: nuo elektros išjungimo iki naujo skydelio patikros. Aš sakau, ką daryti, tu darai. O jei ką ne taip sujungsi, tai ir išgirsi.</p></div></div><button class="btn go" data-job="' + (next ? next.id : jobs[0].id) + '">' + (next ? (count ? 'Tęsti: ' : 'Pradėti: ') + next.title : 'Žaisti iš pradžių') + '</button><p class="count">Atlikta darbų: ' + count + ' iš ' + jobs.length + '</p><div class="sounds">' + Vytas.toggles() + '</div></div>' +
       Draw.plan(rooms, jobs.map((j, i) => ({ id: j.id, n: i + 1, title: j.title, x: PINS[j.id][0], y: PINS[j.id][1], done: j.id in done, next: j === next }))) + '</div></header>' +
       '<div class="warn band"><p class="in"><strong>Tai žaidimas, o ne leidimas dirbti.</strong> Jis paremtas Lietuvos taisyklėmis ir padeda suprasti bei suplanuoti darbus. Skydelį, įvadą, vonią ir galutinius matavimus palik atestuotam elektrikui. Prieš įjungiant elektrą, tegul jis patikrina ir visa kita.</p></div>' +
       '<main class="jobs band"><div class="in"><h2>Darbai tokia tvarka, kokia jie atliekami iš tikrųjų</h2><ol>' +
@@ -31,16 +31,21 @@
 
   function jobScreen(job) {
     const n = jobs.indexOf(job);
-    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>' + job.title + '</h1><p>' + (n + 1) + ' darbas · ' + Game.rooms[job.room] + '</p></div></div></header>' +
-      '<main class="band"><div class="in job"><div><div id="stage"></div><div id="finish" aria-live="polite"></div></div><aside><h2>Tikrame darbe</h2>' +
+    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>' + job.title + '</h1><p>' + (n + 1) + ' darbas · ' + Game.rooms[job.room] + '</p></div><div class="sounds">' + Vytas.toggles() + '</div></div></header>' +
+      '<main class="band"><div class="in job"><div><div id="vytas" class="vytas"></div><div id="stage"></div><div id="finish" aria-live="polite"></div></div><aside><h2>Tikrame darbe</h2>' +
       (job.pro ? '<p class="pro" style="margin-top:12px">Šį darbą išmok, kad galėtum susikalbėti su elektriku ir įvertinti rezultatą. Pats jo nedaryk.</p>' : '') +
       '<ul>' + job.facts.map((f) => '<li>' + f + '</li>').join('') + '</ul></aside></div></main>';
     let slips = 0;
-    const stage = document.getElementById('stage');
+    const stage = document.getElementById('stage'), vytas = Vytas.mount(document.getElementById('vytas'));
     const api = {
       auto: true,
+      tell: vytas.tell,
+      react: vytas.react,
+      clear: vytas.clear,
       slip() { slips++; },
-      finish() {
+      finish(why) {
+        vytas.tell('');
+        vytas.react('done', why);
         done[job.id] = job.id in done ? Math.min(done[job.id], slips) : slips;
         save();
         const next = jobs[n + 1], all = !nextJob(), f = document.getElementById('finish');
@@ -52,11 +57,16 @@
     const start = () => {
       const fresh = document.createElement('div'); // drops the listeners of the questions
       stage.replaceChildren(fresh);
-      if (job.kind === 'quiz') Engines.quiz(fresh, job.quiz, api);
-      else Engines[job.kind](fresh, job, api);
+      if (job.kind === 'quiz') {
+        vytas.tell('Klausinėsiu, o tu sakyk, ką darytum.');
+        Engines.quiz(fresh, job.quiz, api);
+      } else Engines[job.kind](fresh, job, api);
     };
-    if (job.prep) Engines.quiz(stage, job.prep, { slip: api.slip, finish: start });
-    else start();
+    if (job.prep) {
+      vytas.tell('Pirma pažiūrėsiu, ar žinai, ką darai. Atsakyk į ' + (job.prep.length > 1 ? 'klausimus' : 'klausimą') + '.');
+      Engines.quiz(stage, job.prep, { ...api, auto: false, finish() { vytas.clear(); start(); } });
+    } else start();
+    vytas.react('hello');
   }
 
   function sheet() {
@@ -72,6 +82,7 @@
   }
 
   function show() {
+    Vytas.hush();
     const h = location.hash.slice(1);
     const job = jobs.find((j) => 'job-' + j.id === h);
     if (job) jobScreen(job); else if (h === 'cheat-sheet') sheet(); else home();

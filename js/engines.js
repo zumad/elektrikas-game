@@ -1,4 +1,5 @@
-/* One engine per kind of job. Each gets (host, job, api) where api has say(), slip() and finish(). */
+/* One engine per kind of job. Each gets (host, job, api) where api has
+   tell(goal) and react(kind, why) for Vytas's bubble, slip() to count a mistake, and finish(why). */
 (function (root) {
   'use strict';
   const { Checks, Zones, Draw } = root;
@@ -37,21 +38,20 @@
       const it = items[n], opts = shuffle(it.opts);
       host.innerHTML = '<div class="quiz">' + (items.length > 1 ? '<p class="step">' + (n + 1) + ' klausimas iš ' + items.length + '</p>' : '') +
         (it.meter ? '<svg class="meter" viewBox="0 0 330 150" role="img" aria-label="' + it.meter.join(' ') + '"><rect width="330" height="150" rx="14" fill="#f3a33a"/><rect x="14" y="14" width="302" height="122" rx="8" fill="#26282b"/><rect x="26" y="26" width="278" height="68" rx="4" fill="#d3e6bd"/><text x="214" y="80" text-anchor="end" font-size="56" font-weight="600" fill="#10213a">' + it.meter[0] + '</text><text x="228" y="80" font-size="30" font-weight="600" fill="#10213a">' + it.meter[1] + '</text><text x="165" y="121" text-anchor="middle" font-size="17" fill="#fff">' + it.meter[2] + '</text></svg>' : '') +
-        '<h2 tabindex="-1">' + it.q + '</h2><div class="opts">' + opts.map((o, i) => '<button data-o="' + i + '">' + o.t + '</button>').join('') + '</div><div class="say" aria-live="polite"></div><div class="acts"></div></div>';
+        '<h2 tabindex="-1">' + it.q + '</h2><div class="opts">' + opts.map((o, i) => '<button data-o="' + i + '">' + o.t + '</button>').join('') + '</div><div class="acts"></div></div>';
       if (n) host.querySelector('h2').focus({ preventScroll: true });
       host.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => {
-        const o = opts[b.dataset.o], say = host.querySelector('.say');
-        say.textContent = o.why;
-        say.className = 'say ' + (o.ok ? 'good' : 'bad');
+        const o = opts[b.dataset.o];
         b.classList.add(o.ok ? 'right' : 'no');
         b.disabled = true;
-        if (!o.ok) return api.slip();
+        if (!o.ok) { api.slip(); return api.react('wrong', o.why); }
         host.querySelectorAll('[data-o]').forEach((x) => { x.disabled = true; });
         const last = n === items.length - 1;
-        if (last && api.auto) return api.finish();
+        if (last && api.auto) return api.finish(o.why);
+        api.react('right', o.why);
         host.querySelector('.acts').innerHTML = '<button class="btn main">' + (last ? 'Pradėti darbą' : 'Kitas klausimas') + '</button>';
         const go = host.querySelector('.acts button');
-        go.addEventListener('click', () => { if (last) api.finish(); else { n++; show(); } });
+        go.addEventListener('click', () => { if (last) api.finish(); else { n++; api.clear(); show(); } });
         go.focus({ preventScroll: true });
       }));
     };
@@ -60,13 +60,14 @@
 
   /* Tool on the right spot, in the right order */
   function steps(host, job, api) {
-    let n = 0, tool = job.tools[0], say = null;
+    let n = 0, tool = job.tools[0];
     const draw = () => {
       const s = job.steps[n];
-      host.innerHTML = '<p class="goal">' + (s ? s.goal : 'Visi žingsniai atlikti.') + '</p><div class="board">' + Draw.SCENE[job.scene](n) + '</div>' +
+      api.tell(s ? s.goal : '');
+      host.innerHTML = '<div class="board">' + Draw.SCENE[job.scene](n) + '</div>' +
         '<p class="hint swipe">Pastumk paveikslėlį į šoną, kad matytum visą.</p>' +
         (s ? toolbelt(job.tools.map((t) => ({ id: t, name: Draw.TOOL[t][0], icon: Draw.toolIcon(t) })), tool, 'data-tool') : '') +
-        '<div class="say ' + (say ? say.k : '') + '" aria-live="polite">' + (say ? say.t : s ? 'Pasirink įrankį ir paveikslėlyje paspausk vietą, kurioje nori jį panaudoti.' : '') + '</div>';
+        (n ? '' : '<p class="hint">Pasirink įrankį ir paveikslėlyje paspausk vietą, kurioje nori jį panaudoti.</p>');
     };
     host.addEventListener('click', (e) => {
       const b = e.target.closest('[data-tool]');
@@ -78,14 +79,14 @@
       const spot = h.dataset.spot;
       if (tool === s.tool && spot === s.spot) {
         n++;
-        say = { k: s.alarm ? 'bad' : 'good', t: s.say };
+        if (n < job.steps.length) api.react('right', s.say, s.alarm && 'shock');
       } else {
         const why = job.wrong[tool + '@' + spot] || job.wrong[tool + '@*'];
-        say = { k: 'bad', t: why || '„' + Draw.TOOL[tool][0] + '“ čia dabar nepadės. Dar kartą perskaityk užduotį virš paveikslėlio.' };
+        api.react(tool === s.tool ? 'wrong' : 'tool', why || '„' + Draw.TOOL[tool][0] + '“ čia dabar nepadės. Dar kartą perskaityk, ką prašiau padaryti.');
         if (why) api.slip();
       }
       keepFocus(host, draw);
-      if (n === job.steps.length) api.finish();
+      if (n === job.steps.length) api.finish(s.say);
     });
     draw();
   }
@@ -120,7 +121,8 @@
       const sim = Checks.simulate(B, wires, pos);
       const st = { pos, volts: power ? sim.volts : {}, fed: (id) => power && !sim.short && sim.on(id + '.L', 'L') && sim.on(id + '.N', 'N') };
       const bx = B.box;
-      host.innerHTML = '<p class="goal">' + job.brief + '</p><div class="board ' + (cut ? 'cutting' : '') + '"><svg viewBox="0 0 ' + W + ' ' + B.h + '"><defs><radialGradient id="glow"><stop offset="0" stop-color="#ffe04d"/><stop offset="1" stop-color="#ffe04d" stop-opacity="0"/></radialGradient></defs><rect width="' + W + '" height="' + B.h + '" fill="#dcd7cf"/>' +
+      api.tell(job.brief);
+      host.innerHTML = '<div class="board ' + (cut ? 'cutting' : '') + '"><svg viewBox="0 0 ' + W + ' ' + B.h + '"><defs><radialGradient id="glow"><stop offset="0" stop-color="#ffe04d"/><stop offset="1" stop-color="#ffe04d" stop-opacity="0"/></radialGradient></defs><rect width="' + W + '" height="' + B.h + '" fill="#dcd7cf"/>' +
         (bx ? '<rect x="' + bx.x + '" y="' + bx.y + '" width="' + bx.w + '" height="' + bx.h + '" rx="12" fill="#c3c7cc" stroke="#8b9197" stroke-width="2"/>' : '') +
         B.parts.map((p) => Draw.part(p, st)).join('') +
         Object.values(T).map((t) => term(t)).join('') +
@@ -184,7 +186,7 @@
         const g = e.target.closest('[data-gang]'), id = p.dataset.comp;
         const two = B.parts.find((x) => x.id === id).type === 'twogang';
         pos[id] = two ? (g ? pos[id] ^ +g.dataset.gang : (pos[id] + 1) % 4) : 1 - pos[id];
-        if (power && Checks.simulate(B, wires, pos).short) { power = false; flash = true; }
+        if (power && Checks.simulate(B, wires, pos).short) { power = false; flash = true; api.react('bang', 'Šioje jungiklio padėtyje fazė susijungia tiesiai su nuliu arba įžeminimu.'); }
       } else return;
       keepFocus(host, render);
     });
@@ -201,8 +203,12 @@
         const s = Checks.simulate(B, wires, pos);
         const lamp = B.parts.find((p) => p.type === 'twoway') && s.volts.la < 5;
         if (lamp) pos.s1 = 0;
-        if (!solved) solved = 'now';
-      } else { fails++; if (!solved) api.slip(); }
+        if (!solved) solved = 'now'; else api.react('right');
+      } else {
+        fails++;
+        if (!solved) api.slip();
+        api.react(flash ? 'bang' : 'wrong', 'Po lenta surašiau, kas negerai.');
+      }
     }
     render();
   }
@@ -210,14 +216,14 @@
   /* Drawing cable routes on a wall */
   function route(host, job, api) {
     const wall = job.wall, H = wall.h, k = 2, X = (x) => x * k, Y = (y) => (H - y) * k;
-    let r = 0, pts = [job.runs[0].from], done = [], zonesOn = false, say = null, bad = null, over = false, cursor = null;
+    let r = 0, pts = [job.runs[0].from], done = [], zonesOn = false, bad = null, over = false, cursor = null;
     const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= 14;
     const line = (p, c, wd, extra) => '<polyline points="' + p.map((q) => X(q.x) + ',' + Y(q.y)).join(' ') + '" fill="none" stroke="' + c + '" stroke-width="' + wd + '" stroke-linejoin="round" stroke-linecap="round" ' + (extra || '') + '/>';
     const complete = () => pts.length > 1 && pts[pts.length - 1] === job.runs[r].to;
     function draw() {
       const run = job.runs[r], w2 = wall.w * k, h2 = H * k;
-      host.innerHTML = '<p class="goal">' + (over ? 'Abiejų kabelių trasos saugios.' : (r + 1) + ' trasa iš ' + job.runs.length + ': nuo atšakų dėžutės iki ' + run.label + '. Spausk sieną, kur trasa turi pasisukti, o pabaigoje paspausk patį tikslą.') + '</p>' +
-        '<div class="board fit"><svg viewBox="0 0 ' + w2 + ' ' + h2 + '" id="wall" tabindex="0" role="application" aria-label="Miegamojo siena, 420 x 260 cm"><rect width="' + w2 + '" height="' + h2 + '" fill="#dcd7cf"/>' +
+      api.tell(over ? '' : (r + 1) + ' trasa iš ' + job.runs.length + ': nuo atšakų dėžutės iki ' + run.label + '. Spausk sieną, kur trasa turi pasisukti, o pabaigoje paspausk patį tikslą.');
+      host.innerHTML = '<div class="board fit"><svg viewBox="0 0 ' + w2 + ' ' + h2 + '" id="wall" tabindex="0" role="application" aria-label="Miegamojo siena, 420 x 260 cm"><rect width="' + w2 + '" height="' + h2 + '" fill="#dcd7cf"/>' +
         (zonesOn ? Zones.zones(wall).map((z) => (z.dir === 'h' ? '<rect x="0" y="' + Y(z.hi) + '" width="' + w2 + '" height="' + (z.hi - z.lo) * k + '"' : '<rect x="' + X(z.lo) + '" y="0" width="' + (z.hi - z.lo) * k + '" height="' + h2 + '"') + ' fill="#0b4fa8" opacity=".22"/>').join('') : '') +
         wall.openings.map((o) => o.name === 'door'
           ? '<rect x="' + X(o.x) + '" y="' + Y(o.h) + '" width="' + o.w * k + '" height="' + o.h * k + '" fill="#a9713b" stroke="#f6f5f2" stroke-width="12"/><circle cx="' + (X(o.x + o.w) - 26) + '" cy="' + Y(100) + '" r="8" fill="#e3d29b"/>'
@@ -229,7 +235,7 @@
         pts.slice(1).map((p) => '<circle cx="' + X(p.x) + '" cy="' + Y(p.y) + '" r="7" fill="#f08a00"/>').join('') +
         '<g id="cross" pointer-events="none">' + cross() + '</g></svg></div>' +
         '<div class="acts"><button class="btn main" data-act="check" ' + (complete() ? '' : 'disabled') + '>Patikrinti trasą</button><button class="btn" data-act="undo" ' + (pts.length > 1 ? '' : 'disabled') + '>Atšaukti posūkį</button><button class="btn" data-act="zones" aria-pressed="' + zonesOn + '">' + (zonesOn ? 'Slėpti zonas' : 'Rodyti zonas') + '</button></div>' +
-        '<div class="say ' + (say ? say.k : '') + '" aria-live="polite">' + (say ? say.t : 'Žymeklį galima valdyti ir rodyklių klavišais, o posūkį pridėti klavišu Enter.') + '</div>';
+        '<p class="hint">Žymeklį galima valdyti ir rodyklių klavišais, o posūkį pridėti klavišu Enter.</p>';
     }
     function cross() {
       if (!cursor || over) return '';
@@ -246,7 +252,7 @@
     const at = (e) => { const b = host.querySelector('#wall').getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * wall.w, y: H - (e.clientY - b.top) / b.height * H }; };
     function add(p) {
       if (over || complete()) return;
-      bad = null; say = null;
+      bad = null;
       const to = job.runs[r].to;
       if (near(p, to)) {
         const last = pts[pts.length - 1];
@@ -269,22 +275,21 @@
     host.addEventListener('click', (e) => {
       const a = e.target.closest('[data-act]');
       if (e.target.closest('#wall')) add(at(e));
-      else if (a && a.dataset.act === 'undo') { pts.pop(); bad = null; say = null; } else if (a && a.dataset.act === 'zones') zonesOn = !zonesOn;
+      else if (a && a.dataset.act === 'undo') { pts.pop(); bad = null; } else if (a && a.dataset.act === 'zones') zonesOn = !zonesOn;
       else if (a && a.dataset.act === 'check') {
         bad = null;
         for (let i = 1; i < pts.length && !bad; i++) {
           const why = Zones.checkSegment(wall, pts[i - 1], pts[i]);
-          if (why) { bad = [pts[i - 1], pts[i]]; say = { k: 'bad', t: why }; }
+          if (why) { bad = [pts[i - 1], pts[i]]; api.react('wrong', why); }
         }
         if (bad) api.slip();
         else {
           done.push(pts);
-          say = { k: 'good', t: 'Visos atkarpos yra zonose. Žmogus, kuris čia gręš po dvidešimties metų, tau padėkos.' };
-          if (r + 1 < job.runs.length) { r++; pts = [job.runs[r].from]; } else over = true;
+          if (r + 1 < job.runs.length) { api.react('right', 'Visos atkarpos yra zonose.'); r++; pts = [job.runs[r].from]; } else over = true;
         }
       } else return;
       draw();
-      if (over && !host.dataset.over) { host.dataset.over = 1; api.finish(); }
+      if (over && !host.dataset.over) { host.dataset.over = 1; api.finish('Abiejų kabelių trasos saugios. Žmogus, kuris čia gręš po dvidešimties metų, tau padėkos.'); }
     });
     draw();
   }
@@ -296,7 +301,8 @@
     let over = false;
     const seg = (c, key, list, unit) => '<div class="pick"><span>' + (key === 'cable' ? 'Kabelis' : 'Automatas') + '</span><div class="seg">' + list.map((v) => '<button data-k="' + c.id + '|' + key + '|' + v + '" aria-pressed="' + (pick[c.id][key] === v) + '" aria-label="' + c.name + ', ' + (key === 'cable' ? 'kabelis ' : 'automatas ') + num(v) + ' ' + unit + '">' + num(v) + '</button>').join('') + '</div></div>';
     function draw() {
-      host.innerHTML = '<p class="goal">' + job.brief + ' Kabelių skerspjūvis nurodytas mm², automatų srovė amperais.</p><div class="size">' + job.circuits.map((c) => '<div><p><strong>' + c.name + '</strong><small>' + c.note + '</small></p><div>' + seg(c, 'cable', job.cables.map((x) => x.s), 'mm²') + seg(c, 'breaker', job.breakers, 'A') + '</div>' + (verdict[c.id] ? '<p class="verdict ' + (verdict[c.id].ok ? 'good' : 'bad') + '">' + verdict[c.id].t + '</p>' : '') + '</div>').join('') + '</div><div class="acts"><button class="btn main" data-act="check">Patikrinti</button></div><div class="say" aria-live="polite"></div>';
+      api.tell(job.brief + ' Kabelių skerspjūvis nurodytas mm², automatų srovė amperais.');
+      host.innerHTML = '<div class="size">' + job.circuits.map((c) => '<div><p><strong>' + c.name + '</strong><small>' + c.note + '</small></p><div>' + seg(c, 'cable', job.cables.map((x) => x.s), 'mm²') + seg(c, 'breaker', job.breakers, 'A') + '</div>' + (verdict[c.id] ? '<p class="verdict ' + (verdict[c.id].ok ? 'good' : 'bad') + '">' + verdict[c.id].t + '</p>' : '') + '</div>').join('') + '</div><div class="acts"><button class="btn main" data-act="check">Patikrinti</button></div>';
     }
     function judge(c) {
       const p = pick[c.id];
@@ -315,10 +321,8 @@
       job.circuits.forEach((c) => { verdict[c.id] = judge(c); });
       const bad = job.circuits.filter((c) => !verdict[c.id].ok).length;
       draw();
-      const s = host.querySelector('.say');
-      s.className = 'say ' + (bad ? 'bad' : 'good');
-      s.textContent = bad ? 'Dar peržiūrėk grandines, kurių laukeliai raudoni. Jų liko: ' + bad + '.' : 'Kiekvienas automatas apsaugo savo kabelį.';
-      if (bad) api.slip(); else if (!over) { over = true; api.finish(); }
+      const fine = 'Kiekvienas automatas apsaugo savo kabelį.';
+      if (bad) { api.slip(); api.react('wrong', 'Dar peržiūrėk grandines, kurių laukeliai raudoni. Jų liko: ' + bad + '.'); } else if (!over) { over = true; api.finish(fine); } else api.react('right', fine);
     });
     draw();
   }
@@ -352,7 +356,8 @@
     function draw() {
       const w2 = X(R.w), h2 = R.h * k;
       const zone = (x, a, y, b, n, o) => '<rect x="' + X(x) + '" y="' + Y(y) + '" width="' + X(a) + '" height="' + (y - b) * k + '" fill="#0b4fa8" opacity="' + o + '"/>' + Draw.label(X(x + a / 2), Y(y) + 24, n + ' zona');
-      host.innerHTML = '<p class="goal">' + job.brief + '</p><div class="board fit"><svg id="bathwall" viewBox="0 0 ' + w2 + ' ' + h2 + '" tabindex="0" role="application" aria-label="Vonios siena. Paspausk, kur padėti pasirinktą elementą."><defs><pattern id="tile" width="42" height="42" patternUnits="userSpaceOnUse"><rect width="42" height="42" fill="#eef4f6"/><path d="M0 0H42V42" fill="none" stroke="#c9d6db" stroke-width="2"/></pattern></defs><rect width="' + w2 + '" height="' + h2 + '" fill="url(#tile)"/>' +
+      api.tell(job.brief);
+      host.innerHTML = '<div class="board fit"><svg id="bathwall" viewBox="0 0 ' + w2 + ' ' + h2 + '" tabindex="0" role="application" aria-label="Vonios siena. Paspausk, kur padėti pasirinktą elementą."><defs><pattern id="tile" width="42" height="42" patternUnits="userSpaceOnUse"><rect width="42" height="42" fill="#eef4f6"/><path d="M0 0H42V42" fill="none" stroke="#c9d6db" stroke-width="2"/></pattern></defs><rect width="' + w2 + '" height="' + h2 + '" fill="url(#tile)"/>' +
         '<rect x="' + X(214) + '" y="' + Y(200) + '" width="' + X(52) + '" height="' + 80 * k + '" rx="6" fill="#bfe0f2" stroke="#8fa6b1" stroke-width="3"/><rect x="' + X(208) + '" y="' + Y(85) + '" width="' + X(64) + '" height="' + 18 * k + '" rx="10" fill="#fff" stroke="#9aa5b1" stroke-width="3"/><rect x="' + X(234) + '" y="' + Y(67) + '" width="' + X(12) + '" height="' + 67 * k + '" fill="#fff" stroke="#9aa5b1" stroke-width="3"/>' +
         '<rect x="' + X(296) + '" y="' + Y(85) + '" width="' + X(60) + '" height="' + 85 * k + '" rx="6" fill="#fff" stroke="#9aa5b1" stroke-width="3"/><circle cx="' + X(326) + '" cy="' + Y(40) + '" r="44" fill="#6a8aa0" stroke="#c9d1d8" stroke-width="10"/>' +
         '<path d="M' + X(4) + ' ' + Y(55) + 'H' + X(150) + 'V' + Y(20) + 'Q' + X(150) + ' ' + Y(4) + ' ' + X(136) + ' ' + Y(4) + 'H' + X(4) + 'Z" fill="#fff" stroke="#9aa5b1" stroke-width="3"/><path d="M' + X(14) + ' ' + Y(55) + 'V' + Y(195) + 'q0-12 22-12h16" fill="none" stroke="#8b9197" stroke-width="7"/><path d="M' + X(20) + ' ' + Y(187) + 'h44l8 14h-60z" fill="#8b9197"/>' +
@@ -387,11 +392,12 @@
       } else if (b) sel = b.dataset.item;
       else if (a && a.dataset.act === 'zones') zonesOn = !zonesOn;
       else if (a) {
-        const bad = [];
+        const bad = [], fine = 'Šalia vonios nėra nei rozečių, nei jungiklių, o šviestuvai tinka savo vietoms.';
         job.items.forEach((i) => { const why = judge(i); if (why) { marks[i.id] = 1; bad.push(why); } else delete marks[i.id]; });
-        if (bad.length) { say = { k: 'bad', t: '<ul>' + bad.map((t) => '<li>' + Draw.mark(false) + '<span>' + t + '</span></li>').join('') + '</ul>' }; api.slip(); zonesOn = true; } else { say = { k: 'good', t: 'Šalia vonios nėra nei rozečių, nei jungiklių, o šviestuvai tinka savo vietoms.' }; zonesOn = true; }
+        if (bad.length) { say = { k: 'bad', t: '<ul>' + bad.map((t) => '<li>' + Draw.mark(false) + '<span>' + t + '</span></li>').join('') + '</ul>' }; api.slip(); api.react('wrong', 'Po paveikslėliu surašiau, ką perkelti.'); } else { say = null; if (over) api.react('right', fine); }
+        zonesOn = true;
         keepFocus(host, draw);
-        if (!bad.length && !over) { over = true; api.finish(); }
+        if (!bad.length && !over) { over = true; api.finish(fine); }
         return;
       } else return;
       keepFocus(host, draw);

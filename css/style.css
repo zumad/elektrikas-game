@@ -63,7 +63,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .top .btn { background: transparent; border-color: #ffffff80; color: #fff; flex: none; }
 .top .btn:hover { background: var(--blue-deep); }
 .job { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; padding-block: 18px 40px; }
-.goal { font-size: 18px; font-weight: 500; margin-bottom: 12px; text-wrap: pretty; }
+/* Vytas */
+.vytas { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 18px; align-items: end; }
+.face { display: block; width: 100%; height: auto; }
+.jaw { transform-box: fill-box; transform-origin: 50% 0; }
+.talking .jaw { animation: talk .22s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: scaleY(.5) } to { transform: scaleY(1.35) } }
+.bubble { position: relative; align-self: center; padding: 12px 16px; border-radius: 12px; background: var(--panel); color: var(--ink); }
+.bubble::before { content: ""; position: absolute; right: 100%; bottom: 26px; border: solid transparent; border-width: 8px 14px 8px 0; border-right-color: var(--panel); }
+.bubble p { max-width: none; margin: 0; font-size: 16px; }
+.bubble .quip { font: 700 22px/1.15 var(--head); }
+.bubble p + p { margin-top: 5px; }
+.bubble .goal { font-size: 17px; font-weight: 600; text-wrap: pretty; }
+.bubble .why + .goal { padding-top: 7px; margin-top: 7px; border-top: 1px solid var(--line); }
+#vytas { position: sticky; top: 0; z-index: 2; background: var(--bg); margin-bottom: 14px; padding-top: 8px; }
+#vytas:is([data-kind=right], [data-kind=done]) { --panel: var(--say-good); }
+#vytas:is([data-kind=wrong], [data-kind=tool], [data-kind=bang]) { --panel: var(--say-bad); }
+.hero .vytas { margin-top: 18px; }
+.sounds { display: flex; flex-wrap: wrap; gap: 8px; }
+.top .sounds { margin-left: auto; }
+.hero .sound { background: transparent; border-color: #ffffff80; color: #fff; margin-top: 12px; }
 .board { border-radius: 8px; background: #d9d6d2; overflow-x: auto; }
 .board svg { display: block; width: 100%; min-width: 600px; height: auto; user-select: none; -webkit-user-select: none; }
 .board.fit svg { min-width: 0; }
@@ -148,7 +167,11 @@ aside li { padding-top: 12px; border-top: 1px solid var(--line); }
 }
 @media (max-width: 560px) {
   .size > div { grid-template-columns: minmax(0, 1fr); }
-  .top .in { gap: 10px; }
+  .top .in { gap: 10px; flex-wrap: wrap; }
+  .vytas { grid-template-columns: 64px minmax(0, 1fr); gap: 14px; }
+  .bubble { padding: 9px 12px; }
+  .bubble .quip { font-size: 19px; }
+  .bubble .why, .bubble .goal { font-size: 15px; line-height: 1.35; }
   .tool { padding-right: 10px; font-size: 15px; }
 }
-@media (prefers-reduced-motion: reduce) { .flash { animation: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; opacity: 0; } .talking .jaw { animation: none; } }
