@@ -3,6 +3,7 @@
   'use strict';
   const { Checks, Zones, Draw } = root;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const num = (v) => String(v).replace('.', ',');
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   /* Enter and Space act like a click on SVG controls. */
@@ -13,7 +14,7 @@
     });
   }
   function toolbelt(items, current, attr) {
-    return '<div class="belt" role="group" aria-label="Tools">' + items.map((i) => '<button class="tool" ' + attr + '="' + i.id + '" aria-pressed="' + (i.id === current) + '">' + i.icon + '<span>' + i.name + '</span></button>').join('') + '</div>';
+    return '<div class="belt" role="group" aria-label="Įrankiai">' + items.map((i) => '<button class="tool" ' + attr + '="' + i.id + '" aria-pressed="' + (i.id === current) + '">' + i.icon + '<span>' + i.name + '</span></button>').join('') + '</div>';
   }
   /* Redrawing replaces the focused element, so find its twin afterwards. */
   function keepFocus(host, draw) {
@@ -34,7 +35,7 @@
     let n = 0;
     const show = () => {
       const it = items[n], opts = shuffle(it.opts);
-      host.innerHTML = '<div class="quiz">' + (items.length > 1 ? '<p class="step">Question ' + (n + 1) + ' of ' + items.length + '</p>' : '') +
+      host.innerHTML = '<div class="quiz">' + (items.length > 1 ? '<p class="step">' + (n + 1) + ' klausimas iš ' + items.length + '</p>' : '') +
         (it.meter ? '<svg class="meter" viewBox="0 0 330 150" role="img" aria-label="' + it.meter.join(' ') + '"><rect width="330" height="150" rx="14" fill="#f3a33a"/><rect x="14" y="14" width="302" height="122" rx="8" fill="#26282b"/><rect x="26" y="26" width="278" height="68" rx="4" fill="#d3e6bd"/><text x="214" y="80" text-anchor="end" font-size="56" font-weight="600" fill="#10213a">' + it.meter[0] + '</text><text x="228" y="80" font-size="30" font-weight="600" fill="#10213a">' + it.meter[1] + '</text><text x="165" y="121" text-anchor="middle" font-size="17" fill="#fff">' + it.meter[2] + '</text></svg>' : '') +
         '<h2 tabindex="-1">' + it.q + '</h2><div class="opts">' + opts.map((o, i) => '<button data-o="' + i + '">' + o.t + '</button>').join('') + '</div><div class="say" aria-live="polite"></div><div class="acts"></div></div>';
       if (n) host.querySelector('h2').focus({ preventScroll: true });
@@ -48,7 +49,7 @@
         host.querySelectorAll('[data-o]').forEach((x) => { x.disabled = true; });
         const last = n === items.length - 1;
         if (last && api.auto) return api.finish();
-        host.querySelector('.acts').innerHTML = '<button class="btn main">' + (last ? 'Start the job' : 'Next question') + '</button>';
+        host.querySelector('.acts').innerHTML = '<button class="btn main">' + (last ? 'Pradėti darbą' : 'Kitas klausimas') + '</button>';
         const go = host.querySelector('.acts button');
         go.addEventListener('click', () => { if (last) api.finish(); else { n++; show(); } });
         go.focus({ preventScroll: true });
@@ -62,10 +63,10 @@
     let n = 0, tool = job.tools[0], say = null;
     const draw = () => {
       const s = job.steps[n];
-      host.innerHTML = '<p class="goal">' + (s ? s.goal : 'All steps done.') + '</p><div class="board">' + Draw.SCENE[job.scene](n) + '</div>' +
-        '<p class="hint swipe">Swipe the picture sideways to see all of it.</p>' +
+      host.innerHTML = '<p class="goal">' + (s ? s.goal : 'Visi žingsniai atlikti.') + '</p><div class="board">' + Draw.SCENE[job.scene](n) + '</div>' +
+        '<p class="hint swipe">Pastumk paveikslėlį į šoną, kad matytum visą.</p>' +
         (s ? toolbelt(job.tools.map((t) => ({ id: t, name: Draw.TOOL[t][0], icon: Draw.toolIcon(t) })), tool, 'data-tool') : '') +
-        '<div class="say ' + (say ? say.k : '') + '" aria-live="polite">' + (say ? say.t : s ? 'Pick a tool, then press the place on the picture where you want to use it.' : '') + '</div>';
+        '<div class="say ' + (say ? say.k : '') + '" aria-live="polite">' + (say ? say.t : s ? 'Pasirink įrankį ir paveikslėlyje paspausk vietą, kurioje nori jį panaudoti.' : '') + '</div>';
     };
     host.addEventListener('click', (e) => {
       const b = e.target.closest('[data-tool]');
@@ -80,7 +81,7 @@
         say = { k: s.alarm ? 'bad' : 'good', t: s.say };
       } else {
         const why = job.wrong[tool + '@' + spot] || job.wrong[tool + '@*'];
-        say = { k: 'bad', t: why || 'The ' + Draw.TOOL[tool][0].toLowerCase() + ' does nothing useful there right now. Read the goal above the picture again.' };
+        say = { k: 'bad', t: why || '„' + Draw.TOOL[tool][0] + '“ čia dabar nepadės. Dar kartą perskaityk užduotį virš paveikslėlio.' };
         if (why) api.slip();
       }
       keepFocus(host, draw);
@@ -120,22 +121,28 @@
       const st = { pos, volts: power ? sim.volts : {}, fed: (id) => power && !sim.short && sim.on(id + '.L', 'L') && sim.on(id + '.N', 'N') };
       const bx = B.box;
       host.innerHTML = '<p class="goal">' + job.brief + '</p><div class="board ' + (cut ? 'cutting' : '') + '"><svg viewBox="0 0 ' + W + ' ' + B.h + '"><defs><radialGradient id="glow"><stop offset="0" stop-color="#ffe04d"/><stop offset="1" stop-color="#ffe04d" stop-opacity="0"/></radialGradient></defs><rect width="' + W + '" height="' + B.h + '" fill="#dcd7cf"/>' +
-        (bx ? '<rect x="' + bx.x + '" y="' + bx.y + '" width="' + bx.w + '" height="' + bx.h + '" rx="12" fill="#c3c7cc" stroke="#8b9197" stroke-width="2"/><text x="' + (bx.x + 14) + '" y="' + (bx.y + 24) + '" font-size="15" fill="#10213a">' + bx.label + '</text>' : '') +
+        (bx ? '<rect x="' + bx.x + '" y="' + bx.y + '" width="' + bx.w + '" height="' + bx.h + '" rx="12" fill="#c3c7cc" stroke="#8b9197" stroke-width="2"/>' : '') +
         B.parts.map((p) => Draw.part(p, st)).join('') +
         Object.values(T).map((t) => term(t)).join('') +
         '<g>' + wires.map((x, i) => { const a = end(x.a, x, x.b), b = end(x.b, x, x.a); return '<g data-wire="' + i + '">' + Draw.wirePath(a.p, b.p, x.c, a.d, b.d) + '</g>'; }).join('') + '</g>' +
         Object.values(T).filter((t) => t.lab).map((t) => '<text x="' + t.x + '" y="' + (t.y + (t.dir < 0 ? 24 : -14)) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#10213a" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">' + t.lab + '</text>').join('') +
         B.parts.filter((p) => p.type === 'bar').map((p) => '<g pointer-events="none">' + Draw.label(p.labelX || p.x, p.y + (p.labelX ? -26 : 38), p.label) + '</g>').join('') +
+        (bx ? '<g pointer-events="none">' + Draw.label(bx.x + 74, bx.y + 4, bx.label) + '</g>' : '') +
         (flash ? '<rect class="flash" width="' + W + '" height="' + B.h + '" fill="#fff8d0"/>' : '') + '</svg></div>' +
-        '<p class="hint">' + (cut ? 'Press a wire to remove it.' : from ? 'Now press the second terminal.' : 'Pick a colour, then press two terminals to join them.' + (Object.keys(pos).length ? ' Press a switch to operate it.' : '')) + '<span class="swipe"> Swipe the board sideways to see all of it.</span></p>' +
-        toolbelt(Object.keys(Draw.WIRE).map((c) => ({ id: c, name: Draw.WIRE_NAME[c] + ', ' + Draw.WIRE_USE[c], icon: '<i class="swatch" style="background:' + (c === 'pe' ? 'repeating-linear-gradient(90deg,#3f9b2f 0 5px,#f2dc1f 5px 10px)' : Draw.WIRE[c]) + '"></i>' })).concat({ id: 'cut', name: 'Remove a wire', icon: Draw.toolIcon('cutters') }), cut ? 'cut' : colour, 'data-c') +
-        '<div class="acts"><button class="btn main" data-act="power">' + (power ? 'Switch off' : 'Check and switch on') + '</button><button class="btn" data-act="undo" ' + (past.length ? '' : 'disabled') + '>Undo</button><button class="btn" data-act="reset">Start over</button>' + (fails > 1 && !solved ? '<button class="btn" data-act="answer">Show a correct wiring</button>' : '') + '</div>' +
+        '<p class="hint">' + (cut ? 'Paspausk laidą, kurį nori pašalinti.' : from ? 'Dabar paspausk antrą gnybtą.' : 'Pasirink spalvą ir paspausk du gnybtus, kuriuos nori sujungti.' + (Object.keys(pos).length ? ' Jungiklius galima spausti.' : '')) + '<span class="swipe"> Pastumk lentą į šoną, kad matytum visą.</span></p>' +
+        toolbelt(Object.keys(Draw.WIRE).map((c) => ({ id: c, name: Draw.WIRE_NAME[c] + ', ' + Draw.WIRE_USE[c], icon: '<i class="swatch" style="background:' + (c === 'pe' ? 'repeating-linear-gradient(90deg,#3f9b2f 0 5px,#f2dc1f 5px 10px)' : Draw.WIRE[c]) + '"></i>' })).concat({ id: 'cut', name: 'Pašalinti laidą', icon: Draw.toolIcon('cutters') }), cut ? 'cut' : colour, 'data-c') +
+        '<div class="acts"><button class="btn main" data-act="power">' + (power ? 'Išjungti' : 'Patikrinti ir įjungti') + '</button><button class="btn" data-act="undo" ' + (past.length ? '' : 'disabled') + '>Atšaukti</button><button class="btn" data-act="reset">Pradėti iš naujo</button>' + (fails > 1 && !solved ? '<button class="btn" data-act="answer">Parodyti teisingą schemą</button>' : '') + '</div>' +
         '<div class="say ' + (note ? note.k : '') + '" aria-live="polite">' + (result ? '<ul>' + result.map((r) => '<li>' + Draw.mark(r.ok) + '<span>' + r.text + '</span></li>').join('') + '</ul>' : note ? esc(note.t) : '') + '</div>';
       flash = false;
     }
+    function name(t) {
+      const p = B.parts.find((x) => t.id.split('.')[0] === x.id);
+      if (p.type === 'wago') return 'bendras gnybtas ' + p.id.slice(1);
+      return p.label + (t.node ? '' : ' ' + ({ a: 'kairysis', b: 'dešinysis', Lin: 'L viršus', Nin: 'N viršus', Lout: 'L apačia', Nout: 'N apačia', out: (p.for || '') + ' išėjimas' }[t.id.split('.')[1]] || t.lab || t.id.split('.')[1]));
+    }
     function term(t) {
-      const sel = from === t.id, nm = t.id.replace('.', ' ') + (t.lab ? '' : ''), full = used(t.id) >= t.cap;
-      const attrs = 'class="t" data-t="' + t.id + '" tabindex="0" role="button" aria-label="Terminal ' + nm + (full ? ', full' : '') + '"';
+      const sel = from === t.id, nm = name(t), full = used(t.id) >= t.cap;
+      const attrs = 'class="t" data-t="' + t.id + '" tabindex="0" role="button" aria-label="Gnybtas: ' + nm + (full ? ', užimtas' : '') + '"';
       if (t.node) return '<g ' + attrs + '><rect x="' + (t.x - t.w / 2 - 5) + '" y="' + (t.y - t.half - 5) + '" width="' + (t.w + 10) + '" height="' + (t.half * 2 + 10) + '" rx="10" fill="transparent" stroke="' + (sel ? '#f08a00' : 'transparent') + '" stroke-width="5"/></g>';
       return '<g ' + attrs + '><circle cx="' + t.x + '" cy="' + t.y + '" r="24" fill="transparent"/><circle cx="' + t.x + '" cy="' + t.y + '" r="11" fill="#e3d29b" stroke="' + (sel ? '#f08a00' : '#8c7630') + '" stroke-width="' + (sel ? 6 : 2) + '"/></g>';
     }
@@ -143,15 +150,15 @@
 
     function press(id) {
       note = null;
-      if (cut) { note = { k: '', t: 'You are holding the cutters. Pick a wire colour to connect again.' }; return; }
+      if (cut) { note = { k: '', t: 'Rankoje laikai reples. Norėdamas jungti, pasirink laido spalvą.' }; return; }
       if (!from) {
-        if (used(id) >= T[id].cap) note = { k: 'bad', t: T[id].cap === 1 ? 'This terminal takes one wire, and it already has one. Branch off in a connector instead.' : 'Every place on this one is taken. Use another connector or terminal.' };
+        if (used(id) >= T[id].cap) note = { k: 'bad', t: T[id].cap === 1 ? 'Į šį gnybtą telpa vienas laidas, ir jis jau yra. Atšaką daryk atskirame gnybte.' : 'Čia visos vietos užimtos. Naudok kitą gnybtą.' };
         else from = id;
         return;
       }
       if (from === id) { from = null; return; }
-      if (used(id) >= T[id].cap) { note = { k: 'bad', t: 'That one is full. Branch off in a connector instead.' }; return; }
-      if (wires.some((x) => (x.a === from && x.b === id) || (x.a === id && x.b === from))) { from = null; note = { k: '', t: 'These two are already joined.' }; return; }
+      if (used(id) >= T[id].cap) { note = { k: 'bad', t: 'Šis gnybtas pilnas. Atšaką daryk atskirame gnybte.' }; return; }
+      if (wires.some((x) => (x.a === from && x.b === id) || (x.a === id && x.b === from))) { from = null; note = { k: '', t: 'Šie du gnybtai jau sujungti.' }; return; }
       const a = from;
       change(() => wires.push({ a, b: id, c: colour }));
       from = null;
@@ -163,7 +170,7 @@
         note = null;
         if (a === 'undo' && past.length) { wires = past.pop(); power = false; result = null; from = null; }
         if (a === 'reset') { change(() => { wires = job.wires.slice(); }); from = null; }
-        if (a === 'answer') { change(() => { wires = job.solution.slice(); }); from = null; note = { k: '', t: 'This is one correct way. Trace each colour from the supply and back, then check and switch on.' }; }
+        if (a === 'answer') { change(() => { wires = job.solution.slice(); }); from = null; note = { k: '', t: 'Tai vienas iš teisingų būdų. Pasek kiekvieną spalvą nuo maitinimo ir atgal, tada patikrink ir įjunk.' }; }
         if (a === 'power') { from = null; if (power) { power = false; result = null; } else tryPower(); }
       } else return;
       keepFocus(host, render);
@@ -182,7 +189,7 @@
       keepFocus(host, render);
     });
     function tryPower() {
-      if (wires.length === job.wires.length && wires.every((x) => job.wires.includes(x))) { note = { k: '', t: 'Nothing new is connected yet.' }; return; }
+      if (wires.length === job.wires.length && wires.every((x) => job.wires.includes(x))) { note = { k: '', t: 'Dar nieko naujo neprijungei.' }; return; }
       result = job.check(B, wires);
       const ok = result.every((r) => r.ok);
       flash = result.some((r) => r.short);
@@ -209,8 +216,8 @@
     const complete = () => pts.length > 1 && pts[pts.length - 1] === job.runs[r].to;
     function draw() {
       const run = job.runs[r], w2 = wall.w * k, h2 = H * k;
-      host.innerHTML = '<p class="goal">' + (over ? 'Both cables have a safe route.' : 'Run ' + (r + 1) + ' of ' + job.runs.length + ': from the junction box to the ' + run.label + '. Press the wall to add corners, then press the target.') + '</p>' +
-        '<div class="board fit"><svg viewBox="0 0 ' + w2 + ' ' + h2 + '" id="wall" tabindex="0" role="application" aria-label="Bedroom wall, 420 by 260 centimetres"><rect width="' + w2 + '" height="' + h2 + '" fill="#dcd7cf"/>' +
+      host.innerHTML = '<p class="goal">' + (over ? 'Abiejų kabelių trasos saugios.' : (r + 1) + ' trasa iš ' + job.runs.length + ': nuo atšakų dėžutės iki ' + run.label + '. Spausk sieną, kur trasa turi pasisukti, o pabaigoje paspausk patį tikslą.') + '</p>' +
+        '<div class="board fit"><svg viewBox="0 0 ' + w2 + ' ' + h2 + '" id="wall" tabindex="0" role="application" aria-label="Miegamojo siena, 420 x 260 cm"><rect width="' + w2 + '" height="' + h2 + '" fill="#dcd7cf"/>' +
         (zonesOn ? Zones.zones(wall).map((z) => (z.dir === 'h' ? '<rect x="0" y="' + Y(z.hi) + '" width="' + w2 + '" height="' + (z.hi - z.lo) * k + '"' : '<rect x="' + X(z.lo) + '" y="0" width="' + (z.hi - z.lo) * k + '" height="' + h2 + '"') + ' fill="#0b4fa8" opacity=".22"/>').join('') : '') +
         wall.openings.map((o) => o.name === 'door'
           ? '<rect x="' + X(o.x) + '" y="' + Y(o.h) + '" width="' + o.w * k + '" height="' + o.h * k + '" fill="#a9713b" stroke="#f6f5f2" stroke-width="12"/><circle cx="' + (X(o.x + o.w) - 26) + '" cy="' + Y(100) + '" r="8" fill="#e3d29b"/>'
@@ -221,12 +228,12 @@
         '<circle cx="' + X(150) + '" cy="' + Y(230) + '" r="19" fill="#f2f0ea" stroke="#6b7177" stroke-width="4"/>' +
         pts.slice(1).map((p) => '<circle cx="' + X(p.x) + '" cy="' + Y(p.y) + '" r="7" fill="#f08a00"/>').join('') +
         '<g id="cross" pointer-events="none">' + cross() + '</g></svg></div>' +
-        '<div class="acts"><button class="btn main" data-act="check" ' + (complete() ? '' : 'disabled') + '>Check this route</button><button class="btn" data-act="undo" ' + (pts.length > 1 ? '' : 'disabled') + '>Undo corner</button><button class="btn" data-act="zones" aria-pressed="' + zonesOn + '">' + (zonesOn ? 'Hide zones' : 'Show zones') + '</button></div>' +
-        '<div class="say ' + (say ? say.k : '') + '" aria-live="polite">' + (say ? say.t : 'You can also move the marker with the arrow keys and add a corner with Enter.') + '</div>';
+        '<div class="acts"><button class="btn main" data-act="check" ' + (complete() ? '' : 'disabled') + '>Patikrinti trasą</button><button class="btn" data-act="undo" ' + (pts.length > 1 ? '' : 'disabled') + '>Atšaukti posūkį</button><button class="btn" data-act="zones" aria-pressed="' + zonesOn + '">' + (zonesOn ? 'Slėpti zonas' : 'Rodyti zonas') + '</button></div>' +
+        '<div class="say ' + (say ? say.k : '') + '" aria-live="polite">' + (say ? say.t : 'Žymeklį galima valdyti ir rodyklių klavišais, o posūkį pridėti klavišu Enter.') + '</div>';
     }
     function cross() {
       if (!cursor || over) return '';
-      const t = cursor.y + ' cm up, ' + (H - cursor.y) + ' cm below ceiling', x = Math.min(Math.max(X(cursor.x), 130), wall.w * k - 130), y = Y(cursor.y) < 60 ? Y(cursor.y) + 44 : Y(cursor.y) - 24;
+      const t = cursor.y + ' cm nuo grindų, ' + (H - cursor.y) + ' cm nuo lubų', x = Math.min(Math.max(X(cursor.x), 130), wall.w * k - 130), y = Y(cursor.y) < 60 ? Y(cursor.y) + 44 : Y(cursor.y) - 24;
       return '<path d="M' + X(cursor.x) + ' 0V' + H * k + 'M0 ' + Y(cursor.y) + 'H' + wall.w * k + '" stroke="#10213a" stroke-width="1.5" stroke-dasharray="5 5"/>' + Draw.label(x, y, t);
     }
     function snap(p) {
@@ -272,7 +279,7 @@
         if (bad) api.slip();
         else {
           done.push(pts);
-          say = { k: 'good', t: 'Every piece is inside a zone. Someone with a drill in twenty years will thank you.' };
+          say = { k: 'good', t: 'Visos atkarpos yra zonose. Žmogus, kuris čia gręš po dvidešimties metų, tau padėkos.' };
           if (r + 1 < job.runs.length) { r++; pts = [job.runs[r].from]; } else over = true;
         }
       } else return;
@@ -287,19 +294,19 @@
     const pick = {}, verdict = {};
     job.circuits.forEach((c) => { pick[c.id] = {}; });
     let over = false;
-    const seg = (c, key, list, unit) => '<div class="pick"><span>' + (key === 'cable' ? 'Cable' : 'Breaker') + '</span><div class="seg">' + list.map((v) => '<button data-k="' + c.id + '|' + key + '|' + v + '" aria-pressed="' + (pick[c.id][key] === v) + '" aria-label="' + c.name + ', ' + key + ' ' + v + ' ' + unit + '">' + v + '</button>').join('') + '</div></div>';
+    const seg = (c, key, list, unit) => '<div class="pick"><span>' + (key === 'cable' ? 'Kabelis' : 'Automatas') + '</span><div class="seg">' + list.map((v) => '<button data-k="' + c.id + '|' + key + '|' + v + '" aria-pressed="' + (pick[c.id][key] === v) + '" aria-label="' + c.name + ', ' + (key === 'cable' ? 'kabelis ' : 'automatas ') + num(v) + ' ' + unit + '">' + num(v) + '</button>').join('') + '</div></div>';
     function draw() {
-      host.innerHTML = '<p class="goal">' + job.brief + ' Cable sizes are in mm², breakers in amps.</p><div class="size">' + job.circuits.map((c) => '<div><p><strong>' + c.name + '</strong><small>' + c.note + '</small></p><div>' + seg(c, 'cable', job.cables.map((x) => x.s), 'square millimetres') + seg(c, 'breaker', job.breakers, 'amps') + '</div>' + (verdict[c.id] ? '<p class="verdict ' + (verdict[c.id].ok ? 'good' : 'bad') + '">' + verdict[c.id].t + '</p>' : '') + '</div>').join('') + '</div><div class="acts"><button class="btn main" data-act="check">Check my choices</button></div><div class="say" aria-live="polite"></div>';
+      host.innerHTML = '<p class="goal">' + job.brief + ' Kabelių skerspjūvis nurodytas mm², automatų srovė amperais.</p><div class="size">' + job.circuits.map((c) => '<div><p><strong>' + c.name + '</strong><small>' + c.note + '</small></p><div>' + seg(c, 'cable', job.cables.map((x) => x.s), 'mm²') + seg(c, 'breaker', job.breakers, 'A') + '</div>' + (verdict[c.id] ? '<p class="verdict ' + (verdict[c.id].ok ? 'good' : 'bad') + '">' + verdict[c.id].t + '</p>' : '') + '</div>').join('') + '</div><div class="acts"><button class="btn main" data-act="check">Patikrinti</button></div><div class="say" aria-live="polite"></div>';
     }
     function judge(c) {
       const p = pick[c.id];
-      if (!p.cable || !p.breaker) return { t: 'Choose both a cable and a breaker.' };
+      if (!p.cable || !p.breaker) return { t: 'Pasirink ir kabelį, ir automatą.' };
       const iz = job.cables.find((x) => x.s === p.cable).iz;
-      if (p.breaker < c.amps) return { t: 'The load draws about ' + c.amps + ' A, so a ' + p.breaker + ' A breaker would keep tripping.' };
-      if (p.breaker > iz) return { t: 'Fire risk: ' + p.cable + ' mm² carries about ' + iz + ' A in an insulated wall, but the breaker lets ' + p.breaker + ' A through all day.' };
-      if (c.max && p.breaker > c.max) return { t: 'The cable copes, but the sockets are only made for ' + c.max + ' A. The socket would melt first.' };
-      if (p.breaker > c.breaker) return { t: 'It would work, but it is far more than this circuit needs. The smaller breaker clears a fault sooner.' };
-      return { ok: true, t: c.amps + ' A load ≤ ' + p.breaker + ' A breaker ≤ ' + iz + ' A cable.' + (p.cable > c.cable ? ' Safe, but thicker than needed: ' + c.cable + ' mm² is enough, and easier to bend into the boxes.' : '') };
+      if (p.breaker < c.amps) return { t: 'Prietaisai naudoja apie ' + num(c.amps) + ' A, todėl ' + p.breaker + ' A automatas nuolat išsijunginėtų.' };
+      if (p.breaker > iz) return { t: 'Gaisro pavojus: ' + num(p.cable) + ' mm² kabelis apšiltintoje sienoje atlaiko apie ' + num(iz) + ' A, o automatas nuolat praleidžia ' + p.breaker + ' A.' };
+      if (c.max && p.breaker > c.max) return { t: 'Kabelis atlaikytų, bet rozetės skirtos tik ' + c.max + ' A. Pirma išsilydytų rozetė.' };
+      if (p.breaker > c.breaker) return { t: 'Veiktų, bet šiai grandinei tai gerokai per daug. Mažesnis automatas greičiau atjungia gedimą.' };
+      return { ok: true, t: 'Apkrova ' + num(c.amps) + ' A ≤ automatas ' + p.breaker + ' A ≤ kabelis ' + num(iz) + ' A.' + (p.cable > c.cable ? ' Saugu, bet storiau, nei reikia: užtenka ' + num(c.cable) + ' mm², tokį ir lengviau sulenkti dėžutėje.' : '') };
     }
     host.addEventListener('click', (e) => {
       const b = e.target.closest('[data-k]'), a = e.target.closest('[data-act]');
@@ -310,7 +317,7 @@
       draw();
       const s = host.querySelector('.say');
       s.className = 'say ' + (bad ? 'bad' : 'good');
-      s.textContent = bad ? bad + (bad === 1 ? ' circuit needs' : ' circuits need') + ' another look.' : 'Every breaker protects its cable.';
+      s.textContent = bad ? 'Dar peržiūrėk grandines, kurių laukeliai raudoni. Jų liko: ' + bad + '.' : 'Kiekvienas automatas apsaugo savo kabelį.';
       if (bad) api.slip(); else if (!over) { over = true; api.finish(); }
     });
     draw();
@@ -329,12 +336,12 @@
     }
     function judge(it) {
       const p = pos[it.id];
-      if (!p) return 'Not placed yet.';
-      const z = zoneOf(it, p), zn = z === 0 ? 'inside the bath (zone 0)' : 'in zone ' + z;
-      if (z < 3 && it.id === 'ip20') return 'This light is ' + zn + '. An IP20 light has no protection against water. Zone 2 needs at least IPX4.';
-      if (z < 2 && it.id === 'ip44') return 'This mirror light is ' + zn + '. A 230 V light belongs in zone 2 or beyond, unless its maker approves it for zone 1.';
-      if (z < 3 && it.id !== 'ip44') return it.name + ' is ' + zn + '. No sockets, switches or junction boxes in zones 0, 1 or 2. Move it at least 60 cm from the bath edge.';
-      if (it.id === 'socket' && p.y < 30) return 'The socket is too close to the floor. Keep it clear of a flood and reachable above the machine.';
+      if (!p) return 'Dar nepadėta.';
+      const z = zoneOf(it, p), zn = z === 0 ? 'vonios viduje (0 zona)' : z + ' zonoje';
+      if (z < 3 && it.id === 'ip20') return 'Sieninis šviestuvas yra ' + zn + '. IP20 šviestuvas neapsaugotas nuo vandens. 2 zonoje reikia bent IPX4.';
+      if (z < 2 && it.id === 'ip44') return 'Veidrodžio šviestuvas yra ' + zn + '. 230 V šviestuvo vieta yra 2 zonoje arba toliau, nebent gamintojas jį leidžia naudoti 1 zonoje.';
+      if (z < 3 && it.id !== 'ip44') return it.name + ' yra ' + zn + '. 0, 1 ir 2 zonose negali būti rozečių, jungiklių ir atšakų dėžučių. Perkelk bent 60 cm nuo vonios krašto.';
+      if (it.id === 'socket' && p.y < 30) return 'Rozetė per arti grindų. Pakelk ją, kad neapsemtų vanduo ir kad pasiektum virš skalbyklės.';
       return null;
     }
     const icon = (it, x, y) => {
@@ -344,15 +351,15 @@
     };
     function draw() {
       const w2 = X(R.w), h2 = R.h * k;
-      const zone = (x, a, y, b, n, o) => '<rect x="' + X(x) + '" y="' + Y(y) + '" width="' + X(a) + '" height="' + (y - b) * k + '" fill="#0b4fa8" opacity="' + o + '"/>' + Draw.label(X(x + a / 2), Y(y) + 24, 'Zone ' + n);
-      host.innerHTML = '<p class="goal">' + job.brief + '</p><div class="board fit"><svg id="bathwall" viewBox="0 0 ' + w2 + ' ' + h2 + '" tabindex="0" role="application" aria-label="Bathroom wall. Press to place the selected item."><defs><pattern id="tile" width="42" height="42" patternUnits="userSpaceOnUse"><rect width="42" height="42" fill="#eef4f6"/><path d="M0 0H42V42" fill="none" stroke="#c9d6db" stroke-width="2"/></pattern></defs><rect width="' + w2 + '" height="' + h2 + '" fill="url(#tile)"/>' +
+      const zone = (x, a, y, b, n, o) => '<rect x="' + X(x) + '" y="' + Y(y) + '" width="' + X(a) + '" height="' + (y - b) * k + '" fill="#0b4fa8" opacity="' + o + '"/>' + Draw.label(X(x + a / 2), Y(y) + 24, n + ' zona');
+      host.innerHTML = '<p class="goal">' + job.brief + '</p><div class="board fit"><svg id="bathwall" viewBox="0 0 ' + w2 + ' ' + h2 + '" tabindex="0" role="application" aria-label="Vonios siena. Paspausk, kur padėti pasirinktą elementą."><defs><pattern id="tile" width="42" height="42" patternUnits="userSpaceOnUse"><rect width="42" height="42" fill="#eef4f6"/><path d="M0 0H42V42" fill="none" stroke="#c9d6db" stroke-width="2"/></pattern></defs><rect width="' + w2 + '" height="' + h2 + '" fill="url(#tile)"/>' +
         '<rect x="' + X(214) + '" y="' + Y(200) + '" width="' + X(52) + '" height="' + 80 * k + '" rx="6" fill="#bfe0f2" stroke="#8fa6b1" stroke-width="3"/><rect x="' + X(208) + '" y="' + Y(85) + '" width="' + X(64) + '" height="' + 18 * k + '" rx="10" fill="#fff" stroke="#9aa5b1" stroke-width="3"/><rect x="' + X(234) + '" y="' + Y(67) + '" width="' + X(12) + '" height="' + 67 * k + '" fill="#fff" stroke="#9aa5b1" stroke-width="3"/>' +
         '<rect x="' + X(296) + '" y="' + Y(85) + '" width="' + X(60) + '" height="' + 85 * k + '" rx="6" fill="#fff" stroke="#9aa5b1" stroke-width="3"/><circle cx="' + X(326) + '" cy="' + Y(40) + '" r="44" fill="#6a8aa0" stroke="#c9d1d8" stroke-width="10"/>' +
         '<path d="M' + X(4) + ' ' + Y(55) + 'H' + X(150) + 'V' + Y(20) + 'Q' + X(150) + ' ' + Y(4) + ' ' + X(136) + ' ' + Y(4) + 'H' + X(4) + 'Z" fill="#fff" stroke="#9aa5b1" stroke-width="3"/><path d="M' + X(14) + ' ' + Y(55) + 'V' + Y(195) + 'q0-12 22-12h16" fill="none" stroke="#8b9197" stroke-width="7"/><path d="M' + X(20) + ' ' + Y(187) + 'h44l8 14h-60z" fill="#8b9197"/>' +
-        (zonesOn ? zone(0, 150, 225, 55, 1, 0.42) + zone(150, 60, 225, 0, 2, 0.24) + '<rect x="' + X(4) + '" y="' + Y(55) + '" width="' + X(146) + '" height="' + 51 * k + '" fill="#07366f" opacity=".7"/>' + Draw.label(X(76), Y(28), 'Zone 0') : '') +
+        (zonesOn ? zone(0, 150, 225, 55, 1, 0.42) + zone(150, 60, 225, 0, 2, 0.24) + '<rect x="' + X(4) + '" y="' + Y(55) + '" width="' + X(146) + '" height="' + 51 * k + '" fill="#07366f" opacity=".7"/>' + Draw.label(X(76), Y(28), '0 zona') : '') +
         job.items.filter((i) => pos[i.id]).map((i) => icon(i, X(pos[i.id].x), Y(pos[i.id].y))).join('') + '</svg></div>' +
         toolbelt(job.items.map((i) => ({ id: i.id, name: i.name + '<br><small>' + i.spec + '</small>', icon: '<span aria-hidden="true">' + (pos[i.id] ? Draw.mark(!marks[i.id]) : '<svg class="mark" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>') + '</span>' })), sel, 'data-item') +
-        '<div class="acts"><button class="btn main" data-act="check" ' + (job.items.every((i) => pos[i.id]) ? '' : 'disabled') + '>Check positions</button><button class="btn" data-act="zones">' + (zonesOn ? 'Hide zones' : 'Show zones') + '</button></div><div class="say ' + (say ? say.k : '') + '" aria-live="polite">' + (say ? say.t : 'Pick an item, then press the wall. Press again to move it. With a keyboard, use the arrow keys on the wall.') + '</div>';
+        '<div class="acts"><button class="btn main" data-act="check" ' + (job.items.every((i) => pos[i.id]) ? '' : 'disabled') + '>Patikrinti vietas</button><button class="btn" data-act="zones">' + (zonesOn ? 'Slėpti zonas' : 'Rodyti zonas') + '</button></div><div class="say ' + (say ? say.k : '') + '" aria-live="polite">' + (say ? say.t : 'Pasirink elementą ir paspausk vietą ant sienos. Paspaudus kitur, elementas persikels. Klaviatūra: ant sienos naudok rodykles.') + '</div>';
     }
     const put = (x, y) => {
       const it = job.items.find((i) => i.id === sel);
@@ -382,7 +389,7 @@
       else if (a) {
         const bad = [];
         job.items.forEach((i) => { const why = judge(i); if (why) { marks[i.id] = 1; bad.push(why); } else delete marks[i.id]; });
-        if (bad.length) { say = { k: 'bad', t: '<ul>' + bad.map((t) => '<li>' + Draw.mark(false) + '<span>' + t + '</span></li>').join('') + '</ul>' }; api.slip(); zonesOn = true; } else { say = { k: 'good', t: 'Nothing with an open contact is within reach of the bath, and the lights suit their positions.' }; zonesOn = true; }
+        if (bad.length) { say = { k: 'bad', t: '<ul>' + bad.map((t) => '<li>' + Draw.mark(false) + '<span>' + t + '</span></li>').join('') + '</ul>' }; api.slip(); zonesOn = true; } else { say = { k: 'good', t: 'Šalia vonios nėra nei rozečių, nei jungiklių, o šviestuvai tinka savo vietoms.' }; zonesOn = true; }
         keepFocus(host, draw);
         if (!bad.length && !over) { over = true; api.finish(); }
         return;

@@ -51,11 +51,11 @@
   function shorts(bench, wires) {
     for (const pos of positions(bench.parts)) {
       const s = simulate(bench, wires, pos);
-      if (s.short === 'LN') return [{ ok: false, short: true, text: 'Short circuit: the line is joined straight to neutral. The breaker trips with a bang.' }];
-      if (s.short === 'LPE') return [{ ok: false, short: true, text: 'The line is joined to protective earth. Every earthed metal part would go live, and the breaker trips.' }];
-      if (s.bridged) return [{ ok: false, text: 'Neutral and earth are joined here. An RCD would trip, and if the neutral ever broke, metal cases would go live. They only meet at the building’s supply point.' }];
+      if (s.short === 'LN') return [{ ok: false, short: true, text: 'Trumpasis jungimas: fazė sujungta tiesiai su nuliu. Pokšt, ir automatas išsijungia.' }];
+      if (s.short === 'LPE') return [{ ok: false, short: true, text: 'Fazė sujungta su apsauginiu įžeminimu. Įtampa atsirastų visose įžemintose metalinėse dalyse, automatas išsijungia.' }];
+      if (s.bridged) return [{ ok: false, text: 'Čia nulis sujungtas su įžeminimu. Nuotėkio relė išsijungtų, o nutrūkus nuliui įtampa atsirastų prietaisų korpusuose. Jie sujungiami tik pastato įvade.' }];
     }
-    return [{ ok: true, text: 'No short circuits, and neutral stays separate from earth.' }];
+    return [{ ok: true, text: 'Trumpojo jungimo nėra, nulis atskirtas nuo įžeminimo.' }];
   }
 
   function colours(bench, wires) {
@@ -64,17 +64,17 @@
     const s = simulate(bench, wires, on);
     for (const w of wires) {
       const isN = s.on(w.a, 'N'), isPE = s.on(w.a, 'PE');
-      if (w.c === 'pe' && !isPE) return [{ ok: false, text: 'A green-yellow wire is being used for something other than earth. That is never allowed: the next person will trust it with their life.' }];
-      if (w.c !== 'pe' && isPE) return [{ ok: false, text: 'An earth connection is not green-yellow. Protective earth always is.' }];
-      if (w.c === 'n' && !isN) return [{ ok: false, text: 'A blue wire is not on the neutral. Blue is for neutral; use brown, black or grey for anything that can be live.' }];
-      if (w.c !== 'n' && isN) return [{ ok: false, text: 'A neutral connection is not blue. Use blue so it can be recognised later.' }];
+      if (w.c === 'pe' && !isPE) return [{ ok: false, text: 'Geltonas-žalias laidas panaudotas ne įžeminimui. Tai draudžiama visada: kitas žmogus juo pasitikės ir rizikuos gyvybe.' }];
+      if (w.c !== 'pe' && isPE) return [{ ok: false, text: 'Įžeminimas sujungtas ne geltonu-žaliu laidu. Apsauginis įžeminimas visada būna geltonas-žalias.' }];
+      if (w.c === 'n' && !isN) return [{ ok: false, text: 'Mėlynas laidas prijungtas ne prie nulio. Mėlyna skirta tik nuliui, o fazei naudok rudą, juodą arba pilką.' }];
+      if (w.c !== 'n' && isN) return [{ ok: false, text: 'Nulis sujungtas ne mėlynu laidu. Naudok mėlyną, kad vėliau jį būtų galima atpažinti.' }];
     }
-    return [{ ok: true, text: 'Colours match their jobs: brown, black or grey live, blue neutral, green-yellow earth.' }];
+    return [{ ok: true, text: 'Spalvos teisingos: ruda, juoda ar pilka yra fazė, mėlyna yra nulis, geltona-žalia yra įžeminimas.' }];
   }
 
   function lampEarth(bench, s) {
     const bad = bench.parts.filter((p) => p.type === 'lamp' && !s.on(p.id + '.PE', 'PE'));
-    return { ok: !bad.length, text: bad.length ? 'A light fitting has no earth. If a wire works loose inside a metal body, the body goes live and nothing trips.' : 'Every light fitting is earthed.' };
+    return { ok: !bad.length, text: bad.length ? 'Šviestuvas neįžemintas. Jei metaliniame korpuse atsilaisvins laidas, korpuse atsiras įtampa, o apsauga neišsijungs.' : 'Visi šviestuvai įžeminti.' };
   }
 
   function socketCheck(ids) {
@@ -86,9 +86,9 @@
         const name = bench.parts.find((p) => p.id === id).label;
         const L = s.on(id + '.a', 'L') || s.on(id + '.b', 'L');
         const N = s.on(id + '.a', 'N') || s.on(id + '.b', 'N');
-        out.push({ ok: L && N, text: L && N ? name + ': 230 V between the two contacts.' : name + ': no 230 V across the contacts. It needs the line on one and neutral on the other.' });
+        out.push({ ok: L && N, text: L && N ? name + ': tarp kontaktų yra 230 V.' : name + ': tarp kontaktų nėra 230 V. Prie vieno reikia fazės, prie kito nulio.' });
         const PE = s.on(id + '.PE', 'PE');
-        out.push({ ok: PE, text: PE ? name + ': earth clips are connected.' : name + ': the earth clips are not connected. Appliances would seem to work, with no protection if a case goes live.' });
+        out.push({ ok: PE, text: PE ? name + ': įžeminimo kontaktas prijungtas.' : name + ': įžeminimo kontaktas neprijungtas. Prietaisai veiktų, bet korpuse atsiradus įtampai niekas neapsaugotų.' });
       }
       return out.concat(colours(bench, wires));
     };
@@ -99,22 +99,23 @@
     return (bench, wires) => {
       const out = shorts(bench, wires);
       if (!out[0].ok) return out;
-      let fail = null;
+      let fail = null, wrongSwitching = false;
+      const follow = (text) => { wrongSwitching = true; return text; };
       const lamps = bench.parts.filter((p) => p.type === 'lamp');
       for (const pos of positions(bench.parts)) {
         const s = simulate(bench, wires, pos);
         for (const l of lamps) {
           const v = s.volts[l.id];
           const lit = want(pos, l.id);
-          const name = l.label || 'The light';
-          if (lit && v > 5 && v < 220) fail = fail || name + ' only gets ' + Math.round(v) + ' V because the lights are in series. Each one needs its own path to the line and to neutral.';
-          else if (lit && v <= 5) fail = fail || name + ' stays dark with the switch on. Follow the line from the supply, through the switch, to the lamp, and neutral back.';
-          else if (!lit && v > 5) fail = fail || name + ' is lit when it should be off. Check that the line goes through the switch first.';
-          else if (!lit && (s.potential(l.id + '.L') > 50 || s.potential(l.id + '.N') > 50)) fail = fail || name + ' is dark, but its terminals are still at 230 V: the switch is breaking the neutral. Someone changing the bulb could be killed. Always switch the line.';
-          else if (lit && s.on(l.id + '.N', 'L')) fail = fail || name + ' has line and neutral swapped. On a screw lampholder the outer thread would be live.';
+          const name = l.label;
+          if (lit && v > 5 && v < 220) fail = fail || name + ': tik ' + Math.round(v) + ' V, nes šviestuvai sujungti nuosekliai. Kiekvienam reikia atskiro kelio iki fazės ir iki nulio.';
+          else if (lit && v <= 5) fail = fail || follow(name + ': nešviečia, nors jungiklis įjungtas. Pasek fazę nuo maitinimo per jungiklį iki šviestuvo ir nulį atgal.');
+          else if (!lit && v > 5) fail = fail || follow(name + ': šviečia, kai turėtų būti išjungta. Patikrink, ar fazė pirma eina per jungiklį.');
+          else if (!lit && (s.potential(l.id + '.L') > 50 || s.potential(l.id + '.N') > 50)) fail = fail || name + ': nešviečia, bet jo gnybtuose tebėra 230 V, nes jungiklis nutraukia nulį. Keičiant lemputę gali žūti žmogus. Jungiklis visada turi nutraukti fazę.';
+          else if (lit && s.on(l.id + '.N', 'L')) fail = fail || name + ': fazė ir nulis sukeisti. Įsukamos lemputės lizde įtampa būtų išoriniame sriegyje.';
         }
       }
-      out.push(fail ? { ok: false, text: fail } : { ok: true, text: okText });
+      out.push(fail ? { ok: false, text: fail, follow: wrongSwitching } : { ok: true, text: okText });
       const on = {};
       bench.parts.forEach((p) => { on[p.id] = 1; });
       out.push(lampEarth(bench, simulate(bench, wires, on)));
@@ -130,28 +131,28 @@
     const list = (cs) => cs.map((c) => c.label.toLowerCase()).join(', ');
 
     const dead = circuits.filter((c) => !(all.on(c.id + '.L', 'L') && all.on(c.id + '.N', 'N')));
-    out.push({ ok: !dead.length, text: dead.length ? 'Not fed yet: ' + list(dead) + '. Each circuit needs its line from a breaker and its neutral from a neutral bar.' : 'All four circuits have line and neutral.' });
+    out.push({ ok: !dead.length, text: dead.length ? 'Dar be maitinimo: ' + list(dead) + '. Kiekvienai grandinei reikia fazės iš automato ir nulio iš nulio šynos.' : 'Visos keturios grandinės turi fazę ir nulį.' });
 
     const noPE = circuits.filter((c) => !all.on(c.id + '.PE', 'PE'));
-    out.push({ ok: !noPE.length, text: noPE.length ? 'No earth on: ' + list(noPE) + '. Bring the supply earth and every circuit earth to the PE bar.' : 'All earths meet on the PE bar.' });
+    out.push({ ok: !noPE.length, text: noPE.length ? 'Neįžeminta: ' + list(noPE) + '. Prie PE šynos prijunk įvado ir visų grandinių įžeminimą.' : 'Visi įžeminimo laidai sujungti PE šynoje.' });
     if (dead.length) return out.concat(colours(bench, wires));
 
     const off = simulate(bench, wires, { main: 0 });
     const live = circuits.filter((c) => off.on(c.id + '.L', 'L') || off.on(c.id + '.N', 'N'));
-    out.push({ ok: !live.length, text: live.length ? 'With the main switch off, something still reaches ' + list(live) + '. Everything has to pass through the main switch, both line and neutral.' : 'The main switch cuts both line and neutral to the whole home.' });
+    out.push({ ok: !live.length, text: live.length ? 'Išjungus įvadinį kirtiklį, dar lieka prijungta: ' + list(live) + '. Per kirtiklį turi eiti viskas, ir fazė, ir nulis.' : 'Įvadinis kirtiklis visame būste nutraukia ir fazę, ir nulį.' });
 
     const wrongBreaker = circuits.filter((c) => simulate(bench, wires, { [c.breaker]: 0 }).on(c.id + '.L', 'L'));
-    out.push({ ok: !wrongBreaker.length, text: wrongBreaker.length ? 'The labelled breaker does not control: ' + list(wrongBreaker) + '. A wrong label is what nearly caught you in the first job.' : 'Every breaker controls the circuit written on it.' });
+    out.push({ ok: !wrongBreaker.length, text: wrongBreaker.length ? 'Užrašytas automatas nevaldo šių grandinių: ' + list(wrongBreaker) + '. Dėl klaidingo užrašo vos nenukentėjai pirmame darbe.' : 'Kiekvienas automatas valdo ant jo užrašytą grandinę.' });
 
     let rcd = null;
     for (const r of ['rcd1', 'rcd2']) {
       const s = simulate(bench, wires, { [r]: 0 });
       for (const c of circuits.filter((x) => x.rcd === r)) {
-        if (s.on(c.id + '.L', 'L')) rcd = rcd || c.label + ' bypasses its RCD, so a leak through a person would not trip anything.';
-        else if (s.on(c.id + '.N', 'N')) rcd = rcd || c.label + ': the current goes out through one RCD, but its neutral returns past it. That RCD sees a missing return and trips the moment you switch something on. Use the neutral bar of the same group.';
+        if (s.on(c.id + '.L', 'L')) rcd = rcd || c.label + ': grandinė apeina nuotėkio relę, todėl srovei tekant per žmogų niekas neišsijungtų.';
+        else if (s.on(c.id + '.N', 'N')) rcd = rcd || c.label + ': srovė išeina per nuotėkio relę, bet nulis grįžta ją aplenkdamas. Relė pastebi, kad srovės trūksta, ir vos ką nors įjungus išsijungia. Naudok tos pačios grupės nulio šyną.';
       }
     }
-    out.push({ ok: !rcd, text: rcd || 'Each RCD sees all the current that goes out come back again.' });
+    out.push({ ok: !rcd, text: rcd || 'Per kiekvieną nuotėkio relę grįžta visa išėjusi srovė.' });
     return out.concat(colours(bench, wires));
   }
 

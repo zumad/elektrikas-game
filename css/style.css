@@ -108,7 +108,7 @@ aside li { padding-top: 12px; border-top: 1px solid var(--line); }
 .size { display: grid; gap: 0; }
 .size > div { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr); gap: 8px 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .size small { display: block; color: var(--soft); font-size: 14px; }
-.pick { display: grid; grid-template-columns: 64px 1fr; gap: 6px; align-items: center; font-size: 14px; }
+.pick { display: grid; grid-template-columns: 76px 1fr; gap: 6px; align-items: center; font-size: 14px; }
 .pick + .pick { margin-top: 6px; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .seg button { min-height: 44px; border: 2px solid var(--line); background: var(--bg); padding: 4px 2px; margin-left: -2px; font-weight: 600; font-size: 15px; }

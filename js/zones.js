@@ -21,16 +21,16 @@
 
   function checkSegment(wall, a, b) {
     const horizontal = a.y === b.y, vertical = a.x === b.x;
-    if (!horizontal && !vertical) return 'This piece runs diagonally. Nobody hanging a shelf would guess there is a cable there. Run only straight up, down or sideways.';
+    if (!horizontal && !vertical) return 'Ši atkarpa eina įstrižai. Kabindamas lentyną niekas nepagalvotų, kad ten yra kabelis. Tiesk tik vertikaliai arba horizontaliai.';
     for (const o of wall.openings) {
       const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
-      if (x1 > o.x && x0 < o.x + o.w && y1 > o.y && y0 < o.y + o.h) return 'This piece crosses the ' + o.name + '. Go around it.';
+      if (x1 > o.x && x0 < o.x + o.w && y1 > o.y && y0 < o.y + o.h) return 'Ši atkarpa kerta ' + o.crosses + '. Apeik.';
     }
     const inZone = zones(wall).some((z) => (z.dir === 'h' ? horizontal && a.y >= z.lo && a.y <= z.hi : vertical && a.x >= z.lo && a.x <= z.hi));
     if (inZone) return null;
     return horizontal
-      ? 'This sideways piece is outside the zones. Sideways runs belong 15–45 cm below the ceiling, or 15–45 cm or 90–120 cm above the floor.'
-      : 'This vertical piece is outside the zones. Go up or down only 10–30 cm from a corner, door edge or window edge.';
+      ? 'Ši horizontali atkarpa yra už zonų ribų. Horizontaliai tiesiama 15–45 cm žemiau lubų, 15–45 cm arba 90–120 cm virš grindų.'
+      : 'Ši vertikali atkarpa yra už zonų ribų. Vertikaliai tiesiama tik 10–30 cm nuo kampo, durų ar lango krašto.';
   }
 
   const api = { zones, checkSegment };

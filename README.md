@@ -1,6 +1,6 @@
 # Elektrikas
 
-A short browser game that teaches how a home is rewired, following Lithuanian practice. You work through a three-room flat (bedroom, living room with kitchen, bathroom) in fourteen jobs, from switching off the power to testing the new panel.
+A short browser game that teaches how a home is rewired, following Lithuanian practice. The game itself is entirely in Lithuanian. You work through a three-room flat (bedroom, living room with kitchen, bathroom) in fourteen jobs, from switching off the power to testing the new panel.
 
 It is for understanding and planning. Panel, supply, bathroom and final measurements belong to a certified electrician.
 

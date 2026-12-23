@@ -13,25 +13,27 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) { /* same */ } };
   const jobs = Game.jobs;
   const nextJob = () => jobs.find((j) => !(j.id in done));
+  /* Lithuanian plural: 1 klaida, 2 klaidos, 10 klaidų, 21 klaida */
+  const plural = (n, one, few, many) => (n % 100 > 10 && n % 100 < 20) || n % 10 === 0 ? many : n % 10 === 1 ? one : few;
   const go = (h) => { if (location.hash === '#' + h) show(); else location.hash = h; };
 
   function home() {
     const next = nextJob(), count = jobs.filter((j) => j.id in done).length;
     const rooms = {};
     for (const r in Game.rooms) { const own = jobs.filter((j) => j.room === r); rooms[r] = own.filter((j) => j.id in done).length / own.length; }
-    app.innerHTML = '<header class="hero band"><div class="in"><div><h1>Rewire this flat</h1><p>Three rooms, old aluminium wiring and fourteen jobs, from switching off the power to testing the new panel. Each finished job brings some light back.</p><button class="btn go" data-job="' + (next ? next.id : jobs[0].id) + '">' + (next ? (count ? 'Continue: ' : 'Start: ') + next.title : 'Play again from the start') + '</button><p class="count">' + count + ' of ' + jobs.length + ' jobs done</p></div>' +
+    app.innerHTML = '<header class="hero band"><div class="in"><div><h1>Atnaujink buto elektrą</h1><p>Trys kambariai, sena aliuminio instaliacija ir 14 darbų: nuo elektros išjungimo iki naujo skydelio patikros. Su kiekvienu atliktu darbu butas po truputį nušvinta.</p><button class="btn go" data-job="' + (next ? next.id : jobs[0].id) + '">' + (next ? (count ? 'Tęsti: ' : 'Pradėti: ') + next.title : 'Žaisti iš pradžių') + '</button><p class="count">Atlikta darbų: ' + count + ' iš ' + jobs.length + '</p></div>' +
       Draw.plan(rooms, jobs.map((j, i) => ({ id: j.id, n: i + 1, title: j.title, x: PINS[j.id][0], y: PINS[j.id][1], done: j.id in done, next: j === next }))) + '</div></header>' +
-      '<div class="warn band"><p class="in"><strong>This is a game, not a licence.</strong> It follows Lithuanian practice so you can understand the work and plan it. Leave the panel, the supply, the bathroom and the final measurements to a certified electrician (atestuotas elektrikas), and let them check the rest before it is switched on.</p></div>' +
-      '<main class="jobs band"><div class="in"><h2>Jobs, in the order you would really do them</h2><ol>' +
-      jobs.map((j, i) => '<li class="' + (j.id in done ? 'done' : j === next ? 'next' : '') + '"><button data-job="' + j.id + '"><span class="num">' + (i + 1) + '</span><span><b>' + j.title + '</b><small>' + j.lt + '</small></span><span class="tag">' + (j.id in done ? (done[j.id] ? done[j.id] + (done[j.id] === 1 ? ' slip' : ' slips') : 'No slips') : j.pro ? 'Electrician’s job' : '') + '</span></button></li>').join('') +
-      '</ol><div class="acts" style="margin-top:24px"><button class="btn" data-go="cheat-sheet">Open the cheat sheet</button>' + (count ? '<button class="btn" data-clear>Clear my progress</button>' : '') + '</div></div></main>';
+      '<div class="warn band"><p class="in"><strong>Tai žaidimas, o ne leidimas dirbti.</strong> Jis paremtas Lietuvos taisyklėmis ir padeda suprasti bei suplanuoti darbus. Skydelį, įvadą, vonią ir galutinius matavimus palik atestuotam elektrikui. Prieš įjungiant elektrą, tegul jis patikrina ir visa kita.</p></div>' +
+      '<main class="jobs band"><div class="in"><h2>Darbai tokia tvarka, kokia jie atliekami iš tikrųjų</h2><ol>' +
+      jobs.map((j, i) => '<li class="' + (j.id in done ? 'done' : j === next ? 'next' : '') + '"><button data-job="' + j.id + '"><span class="num">' + (i + 1) + '</span><span><b>' + j.title + '</b><small>' + Game.rooms[j.room] + '</small></span><span class="tag">' + (j.id in done ? (done[j.id] ? done[j.id] + ' ' + plural(done[j.id], 'klaida', 'klaidos', 'klaidų') : 'Be klaidų') : j.pro ? 'Elektriko darbas' : '') + '</span></button></li>').join('') +
+      '</ol><div class="acts" style="margin-top:24px"><button class="btn" data-go="cheat-sheet">Atidaryti špargalę</button>' + (count ? '<button class="btn" data-clear>Ištrinti pažangą</button>' : '') + '</div></div></main>';
   }
 
   function jobScreen(job) {
     const n = jobs.indexOf(job);
-    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Back to flat</button><div><h1>' + job.title + '</h1><p>Job ' + (n + 1) + ' · ' + job.lt + '</p></div></div></header>' +
-      '<main class="band"><div class="in job"><div><div id="stage"></div><div id="finish" aria-live="polite"></div></div><aside><h2>On a real job</h2>' +
-      (job.pro ? '<p class="pro" style="margin-top:12px">Learn this one so you can talk to your electrician and check the result. Do not do it yourself.</p>' : '') +
+    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>' + job.title + '</h1><p>' + (n + 1) + ' darbas · ' + Game.rooms[job.room] + '</p></div></div></header>' +
+      '<main class="band"><div class="in job"><div><div id="stage"></div><div id="finish" aria-live="polite"></div></div><aside><h2>Tikrame darbe</h2>' +
+      (job.pro ? '<p class="pro" style="margin-top:12px">Šį darbą išmok, kad galėtum susikalbėti su elektriku ir įvertinti rezultatą. Pats jo nedaryk.</p>' : '') +
       '<ul>' + job.facts.map((f) => '<li>' + f + '</li>').join('') + '</ul></aside></div></main>';
     let slips = 0;
     const stage = document.getElementById('stage');
@@ -42,8 +44,8 @@
         done[job.id] = job.id in done ? Math.min(done[job.id], slips) : slips;
         save();
         const next = jobs[n + 1], all = !nextJob(), f = document.getElementById('finish');
-        f.innerHTML = '<div class="finish"><h2>' + (all ? 'The flat is lit' : 'Job done') + '</h2><p>' + (slips ? 'You made ' + slips + (slips === 1 ? ' slip' : ' slips') + '. Here they cost nothing.' : 'No slips.') + (job.kind === 'bench' && job.id !== 'panel' && !/socket|extend/.test(job.id) ? ' Press the switches on the board to try your wiring.' : '') + (all ? ' All fourteen jobs are finished. Keep the cheat sheet for the real thing.' : '') + '</p><div class="acts">' +
-          (next ? '<button class="btn go" data-job="' + next.id + '">Next: ' + next.title + '</button>' : '<button class="btn go" data-go="home">See the flat</button>') + (all ? '<button class="btn" data-go="cheat-sheet">Cheat sheet</button>' : '') + '</div></div>';
+        f.innerHTML = '<div class="finish"><h2>' + (all ? 'Butas šviečia' : 'Darbas atliktas') + '</h2><p>' + (slips ? 'Padarei ' + slips + ' ' + plural(slips, 'klaidą', 'klaidas', 'klaidų') + '. Čia jos nieko nekainuoja.' : 'Be klaidų.') + (job.kind === 'bench' && job.id !== 'panel' && !/socket|extend/.test(job.id) ? ' Paspaudyk jungiklius lentoje ir išbandyk savo schemą.' : '') + (all ? ' Visi 14 darbų atlikti. Špargalė pravers tikram remontui.' : '') + '</p><div class="acts">' +
+          (next ? '<button class="btn go" data-job="' + next.id + '">Toliau: ' + next.title + '</button>' : '<button class="btn go" data-go="home">Pažiūrėti butą</button>') + (all ? '<button class="btn" data-go="cheat-sheet">Špargalė</button>' : '') + '</div></div>';
         f.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       },
     };
@@ -59,14 +61,14 @@
 
   function sheet() {
     const t = (rows) => '<table>' + rows.map((r) => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '</table>';
-    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Back to flat</button><div><h1>Cheat sheet</h1><p>Špargalė</p></div></div></header><main class="band"><div class="in sheet"><div class="cols"><div><h2>Before you touch anything</h2>' +
-      t([['1. Switch off', 'Main switch, not only the labelled breaker'], ['2. Lock', 'Lock and tag it: “Neįjungti!”'], ['3. Prove', 'Two-pole tester on a known live source'], ['4. Test', 'L–N, L–PE and N–PE all read 0 V'], ['5. Prove again', 'Tester back on the live source']]) +
-      '<h2>Wire colours</h2>' + t([['Brown, black, grey', 'Line and switched line (fazė)'], ['Blue', 'Neutral (nulis, neutralė), nothing else'], ['Green-yellow', 'Protective earth (įžeminimas), nothing else']]) +
-      '<h2>Cable and breaker</h2>' + t([['Lights', '1.5 mm², 10 A'], ['Sockets', '2.5 mm², 16 A, 30 mA RCD'], ['Single-phase hob, 7 kW', '6 mm², 32 A, own cable'], ['Above 16 A', 'Always its own cable from the panel']]) + '</div><div><h2>Where cables may hide</h2>' +
-      t([['Below the ceiling', '15–45 cm, sideways'], ['Above the floor', '15–45 cm and 90–120 cm, sideways'], ['Beside doors, windows, corners', '10–30 cm, up and down'], ['Gas pipes', 'Switches and sockets at least 50 cm away']]) +
-      '<h2>Bathroom</h2>' + t([['Zone 0', 'Inside the bath'], ['Zone 1', 'Above it, up to 2.25 m'], ['Zone 2', '60 cm further. Lights at least IPX4'], ['Beyond', 'Sockets allowed, with a 30 mA RCD']]) +
-      '<h2>Words</h2>' + t([['Įvadas', 'Incoming supply'], ['Skydelis', 'Distribution panel'], ['Automatinis jungiklis', 'Circuit breaker'], ['Nuotėkio relė', 'RCD, residual current device'], ['Rozetė, kištukinis lizdas', 'Socket'], ['Jungiklis', 'Switch'], ['Perjungiklis', 'Two-way switch'], ['Šviestuvas', 'Light fitting'], ['Atšakų dėžutė', 'Junction box'], ['Štraba, gofra', 'Chase in the wall, flexible conduit']]) + '</div></div>' +
-      '<h2>Where the rules come from</h2><ul><li><a href="https://e-seimas.lrs.lt/rs/legalact/TAD/TAIS.444266/">Rules for special premises</a> (Specialiųjų patalpų ir technologinių procesų elektros įrenginių įrengimo taisyklės): points 25, 27, 37–39, 57–64 for homes and 121–131 for bathrooms.</li><li><a href="https://suvirinimopasaulis.lt/wp-content/uploads/2022/05/ELEKTROS-LINIJU-IR-INSTALIACIJOS-IRENGIMO-TAISYKLES.pdf">Rules for lines and wiring</a> (Elektros linijų ir instaliacijos įrengimo taisyklės, 2022 edition): points 13–19 for joints and 53 for zones.</li><li><a href="https://www.wago.com/global/building-technology/electrical-installers/practical-tip-connecting-aluminum-and-copper-conductors">WAGO on joining aluminium and copper</a>.</li><li><a href="https://www.eso.lt/duk/rangovo-aktas-23">ESO on the contractor’s act</a> (rangovo aktas).</li><li>Cable capacities, colours and test limits are the common IEC 60364 and IEC 60445 values.</li></ul><p style="margin-top:14px">Rules change. Ask your electrician which edition applies before you start.</p></div></main>';
+    app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>Špargalė</h1><p>Svarbiausi skaičiai ir sąvokos</p></div></div></header><main class="band"><div class="in sheet"><div class="cols"><div><h2>Prieš ką nors liesdamas</h2>' +
+      t([['1. Išjunk', 'Įvadinį kirtiklį, ne tik užrašytą automatą'], ['2. Užrakink', 'Spyna ir ženklas „Neįjungti!“'], ['3. Išbandyk', 'Dvipolį indikatorių ant šaltinio, kuriame tikrai yra įtampa'], ['4. Patikrink', 'L–N, L–PE ir N–PE visur turi būti 0 V'], ['5. Vėl išbandyk', 'Indikatorių ant to paties šaltinio']]) +
+      '<h2>Laidų spalvos</h2>' + t([['Ruda, juoda, pilka', 'Fazė, taip pat fazė po jungiklio'], ['Mėlyna', 'Tik nulis (neutralusis laidas)'], ['Geltona-žalia', 'Tik apsauginis įžeminimas (PE)']]) +
+      '<h2>Kabelis ir automatas</h2>' + t([['Apšvietimas', '1,5 mm², 10 A'], ['Rozetės', '2,5 mm², 16 A, 30 mA nuotėkio relė'], ['Vienfazė kaitlentė, 7 kW', '6 mm², 32 A, atskiras kabelis'], ['Daugiau kaip 16 A', 'Visada atskiras kabelis iš skydelio']]) + '</div><div><h2>Kur tiesiami paslėpti kabeliai</h2>' +
+      t([['Žemiau lubų', '15–45 cm, horizontaliai'], ['Virš grindų', '15–45 cm ir 90–120 cm, horizontaliai'], ['Nuo durų, langų, kampų', '10–30 cm, vertikaliai'], ['Nuo dujų vamzdžių', 'Jungikliai ir rozetės bent 50 cm']]) +
+      '<h2>Vonia</h2>' + t([['0 zona', 'Vonios viduje'], ['1 zona', 'Virš vonios iki 2,25 m'], ['2 zona', 'Dar 60 cm į šoną. Šviestuvai bent IPX4'], ['Toliau', 'Rozetės leidžiamos su 30 mA nuotėkio rele']]) +
+      '<h2>Sąvokos</h2>' + t([['Įvadas', 'Vieta, kur elektra ateina į būstą'], ['Įvadinis kirtiklis', 'Išjungia visą būstą, ir fazę, ir nulį'], ['Automatas', 'Automatinis jungiklis. Saugo kabelį nuo perkrovos ir trumpojo jungimo'], ['Nuotėkio relė', 'Saugo žmogų. Išsijungia, kai dalis srovės negrįžta'], ['Perjungiklis', 'Perjungėjas. Dviem perjungikliais valdoma viena šviesa iš dviejų vietų'], ['Atšakų dėžutė', 'Atidaroma dėžutė laidų sujungimams'], ['Štraba', 'Griovelis sienoje kabeliui'], ['Gofra', 'Lankstus vamzdis, per kurį kabelį galima pakeisti'], ['PE', 'Apsauginis įžeminimo laidas']]) + '</div></div>' +
+      '<h2>Iš kur šios taisyklės</h2><ul><li><a href="https://e-seimas.lrs.lt/rs/legalact/TAD/TAIS.444266/">Specialiųjų patalpų ir technologinių procesų elektros įrenginių įrengimo taisyklės</a>: būstui 25, 27, 37–39 ir 57–64 punktai, voniai 121–131 punktai.</li><li><a href="https://suvirinimopasaulis.lt/wp-content/uploads/2022/05/ELEKTROS-LINIJU-IR-INSTALIACIJOS-IRENGIMO-TAISYKLES.pdf">Elektros linijų ir instaliacijos įrengimo taisyklės</a> (2022 m. redakcija): sujungimams 13–19 punktai, zonoms 53 punktas.</li><li><a href="https://www.wago.com/global/building-technology/electrical-installers/practical-tip-connecting-aluminum-and-copper-conductors">WAGO apie aliuminio ir vario sujungimą</a> (anglų kalba).</li><li><a href="https://www.eso.lt/duk/rangovo-aktas-23">ESO apie rangovo aktą</a>.</li><li>Kabelių leistinosios srovės, spalvos ir matavimų ribos yra įprastos IEC 60364 ir IEC 60445 vertės.</li></ul><p style="margin-top:14px">Taisyklės keičiasi. Prieš pradėdamas paklausk elektriko, kuri redakcija galioja.</p></div></main>';
   }
 
   function show() {
@@ -81,7 +83,7 @@
     if (!b) return;
     if (b.dataset.job) go('job-' + b.dataset.job);
     else if (b.dataset.go) go(b.dataset.go);
-    else if (b.textContent === 'Really clear?') { done = {}; save(); show(); } else b.textContent = 'Really clear?';
+    else if (b.dataset.sure) { done = {}; save(); show(); } else { b.dataset.sure = 1; b.textContent = 'Tikrai ištrinti?'; }
   }
   app.addEventListener('click', act);
   app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.pin')) act(e); });

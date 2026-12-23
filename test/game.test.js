@@ -31,40 +31,40 @@ test('switch in the neutral is reported as dangerous', () => {
   const wires = [
     w('feed.L', 'la.L', 'l'), w('la.N', 's1.1', 'n'), w('s1.L', 'feed.N', 'n'), w('feed.PE', 'la.PE', 'pe'),
   ];
-  assert.match(failing('switch', wires), /breaking the neutral/);
+  assert.match(failing('switch', wires), /nutraukia nulį/);
 });
 test('a direct line to neutral link is a short, even behind an open switch', () => {
-  assert.match(failing('switch', [w('feed.L', 's1.L', 'l'), w('s1.1', 'feed.N', 'l')]), /Short circuit/);
+  assert.match(failing('switch', [w('feed.L', 's1.L', 'l'), w('s1.1', 'feed.N', 'l')]), /Trumpasis jungimas/);
 });
 test('neutral linked to earth in a socket is refused', () => {
-  assert.match(failing('socket', job('socket').solution.concat([w('x1.b', 'x1.PE', 'n')])), /Neutral and earth are joined/);
+  assert.match(failing('socket', job('socket').solution.concat([w('x1.b', 'x1.PE', 'n')])), /nulis sujungtas su įžeminimu/);
 });
 test('missing socket earth is reported', () => {
-  assert.match(failing('socket', without('socket', 'feed.PE', 'x1.PE')), /earth clips are not connected/);
+  assert.match(failing('socket', without('socket', 'feed.PE', 'x1.PE')), /įžeminimo kontaktas neprijungtas/);
 });
 test('lights in series are dim', () => {
   const wires = without('lamp2', 'w3', 'la.N').filter((x) => !(x.a === 'w2' && x.b === 'lb.L'))
     .concat([w('la.N', 'lb.L', 'k')]);
-  assert.match(failing('lamp2', wires), /only gets 115 V/);
+  assert.match(failing('lamp2', wires), /tik 115 V/);
 });
 test('two-way switches: crossed travellers also pass, a common swapped with an output fails', () => {
   const base = job('twoway').solution.filter((x) => !/^s1\.[12]$/.test(x.a));
   assert.equal(failing('twoway', base.concat([w('s1.1', 's2.2', 'k'), w('s1.2', 's2.1', 'g')])), '');
   const swap = { 's2.L': 's2.1', 's2.1': 's2.L' };
   const bad = job('twoway').solution.map((x) => ({ a: swap[x.a] || x.a, b: swap[x.b] || x.b, c: x.c }));
-  assert.match(failing('twoway', bad), /respond correctly to both/);
+  assert.match(failing('twoway', bad), /neklauso abiejų/);
 });
 test('panel: neutral on the other group’s bar trips the RCD', () => {
   const wires = without('panel', 'n1', 'c2.N').concat([w('n2', 'c2.N', 'n')]);
-  assert.match(failing('panel', wires), /RCD sees a missing return/);
+  assert.match(failing('panel', wires), /srovės trūksta/);
 });
 test('panel: a neutral that skips the main switch is found', () => {
   const wires = without('panel', 'main.Nout', 'rcd1.Nin').concat([w('feed.N', 'rcd1.Nin', 'n')]);
-  assert.match(failing('panel', wires), /main switch off/);
+  assert.match(failing('panel', wires), /Išjungus įvadinį kirtiklį/);
 });
 test('wrong colours are reported', () => {
   const wires = job('socket').solution.map((x) => ({ ...x, c: x.c === 'pe' ? 'n' : x.c }));
-  assert.match(failing('socket', wires), /green-yellow/);
+  assert.match(failing('socket', wires), /geltonu-žaliu/);
 });
 
 test('route: model answers stay in the zones, a diagonal and a mid-wall drop do not', () => {
@@ -73,9 +73,9 @@ test('route: model answers stay in the zones, a diagonal and a mid-wall drop do 
     const pts = [r.from, ...r.solution, r.to];
     for (let i = 1; i < pts.length; i++) assert.equal(Zones.checkSegment(wall, pts[i - 1], pts[i]), null);
   }
-  assert.match(Zones.checkSegment(wall, runs[1].from, runs[1].to), /diagonally/);
-  assert.match(Zones.checkSegment(wall, { x: 180, y: 230 }, { x: 180, y: 30 }), /outside the zones/);
-  assert.match(Zones.checkSegment(wall, { x: 210, y: 105 }, { x: 350, y: 105 }), /window/);
+  assert.match(Zones.checkSegment(wall, runs[1].from, runs[1].to), /įstrižai/);
+  assert.match(Zones.checkSegment(wall, { x: 180, y: 230 }, { x: 180, y: 30 }), /už zonų ribų/);
+  assert.match(Zones.checkSegment(wall, { x: 210, y: 105 }, { x: 350, y: 105 }), /langą/);
 });
 test('sizing: the model answer obeys load ≤ breaker ≤ cable', () => {
   const { circuits, cables } = job('plan');
