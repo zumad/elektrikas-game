@@ -1,0 +1,91 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const Checks = require('../js/checks.js');
+const Zones = require('../js/zones.js');
+const { jobs } = require('../js/jobs.js');
+
+const job = (id) => jobs.find((j) => j.id === id);
+const failing = (id, wires) => job(id).check(job(id).bench, wires).filter((r) => !r.ok).map((r) => r.text).join(' | ');
+const w = (a, b, c) => ({ a, b, c });
+const without = (id, a, b) => job(id).solution.filter((x) => !(x.a === a && x.b === b));
+
+for (const j of jobs.filter((x) => x.kind === 'bench')) {
+  test(j.id + ': the model answer passes and the starting board does not', () => {
+    assert.equal(failing(j.id, j.solution), '');
+    assert.notEqual(failing(j.id, j.wires), '');
+  });
+  test(j.id + ': the model answer respects terminal capacity', () => {
+    const cap = (t) => {
+      const p = j.bench.parts.find((x) => x.id === t.split('.')[0]);
+      if (p.cap) return p.cap;
+      if (p.type === 'socket' || p.type === 'lamp' || t === 'main.Lout' || t === 'main.Nout') return 2;
+      return 1;
+    };
+    const used = {};
+    j.solution.forEach((x) => [x.a, x.b].forEach((t) => { used[t] = (used[t] || 0) + 1; }));
+    for (const t in used) assert.ok(used[t] <= cap(t), t);
+  });
+}
+
+test('switch in the neutral is reported as dangerous', () => {
+  const wires = [
+    w('feed.L', 'la.L', 'l'), w('la.N', 's1.1', 'n'), w('s1.L', 'feed.N', 'n'), w('feed.PE', 'la.PE', 'pe'),
+  ];
+  assert.match(failing('switch', wires), /breaking the neutral/);
+});
+test('a direct line to neutral link is a short, even behind an open switch', () => {
+  assert.match(failing('switch', [w('feed.L', 's1.L', 'l'), w('s1.1', 'feed.N', 'l')]), /Short circuit/);
+});
+test('neutral linked to earth in a socket is refused', () => {
+  assert.match(failing('socket', job('socket').solution.concat([w('x1.b', 'x1.PE', 'n')])), /Neutral and earth are joined/);
+});
+test('missing socket earth is reported', () => {
+  assert.match(failing('socket', without('socket', 'feed.PE', 'x1.PE')), /earth clips are not connected/);
+});
+test('lights in series are dim', () => {
+  const wires = without('lamp2', 'w3', 'la.N').filter((x) => !(x.a === 'w2' && x.b === 'lb.L'))
+    .concat([w('la.N', 'lb.L', 'k')]);
+  assert.match(failing('lamp2', wires), /only gets 115 V/);
+});
+test('two-way switches: crossed travellers also pass, a common swapped with an output fails', () => {
+  const base = job('twoway').solution.filter((x) => !/^s1\.[12]$/.test(x.a));
+  assert.equal(failing('twoway', base.concat([w('s1.1', 's2.2', 'k'), w('s1.2', 's2.1', 'g')])), '');
+  const swap = { 's2.L': 's2.1', 's2.1': 's2.L' };
+  const bad = job('twoway').solution.map((x) => ({ a: swap[x.a] || x.a, b: swap[x.b] || x.b, c: x.c }));
+  assert.match(failing('twoway', bad), /respond correctly to both/);
+});
+test('panel: neutral on the other group’s bar trips the RCD', () => {
+  const wires = without('panel', 'n1', 'c2.N').concat([w('n2', 'c2.N', 'n')]);
+  assert.match(failing('panel', wires), /RCD sees a missing return/);
+});
+test('panel: a neutral that skips the main switch is found', () => {
+  const wires = without('panel', 'main.Nout', 'rcd1.Nin').concat([w('feed.N', 'rcd1.Nin', 'n')]);
+  assert.match(failing('panel', wires), /main switch off/);
+});
+test('wrong colours are reported', () => {
+  const wires = job('socket').solution.map((x) => ({ ...x, c: x.c === 'pe' ? 'n' : x.c }));
+  assert.match(failing('socket', wires), /green-yellow/);
+});
+
+test('route: model answers stay in the zones, a diagonal and a mid-wall drop do not', () => {
+  const { wall, runs } = job('route');
+  for (const r of runs) {
+    const pts = [r.from, ...r.solution, r.to];
+    for (let i = 1; i < pts.length; i++) assert.equal(Zones.checkSegment(wall, pts[i - 1], pts[i]), null);
+  }
+  assert.match(Zones.checkSegment(wall, runs[1].from, runs[1].to), /diagonally/);
+  assert.match(Zones.checkSegment(wall, { x: 180, y: 230 }, { x: 180, y: 30 }), /outside the zones/);
+  assert.match(Zones.checkSegment(wall, { x: 210, y: 105 }, { x: 350, y: 105 }), /window/);
+});
+test('sizing: the model answer obeys load ≤ breaker ≤ cable', () => {
+  const { circuits, cables } = job('plan');
+  for (const c of circuits) {
+    assert.ok(c.amps <= c.breaker && c.breaker <= cables.find((x) => x.s === c.cable).iz && c.breaker <= (c.max || 99), c.id);
+  }
+});
+test('every step uses a tool that is on the belt, and every question has one right answer', () => {
+  for (const j of jobs) {
+    (j.steps || []).forEach((s) => assert.ok(j.tools.includes(s.tool)));
+    [...(j.prep || []), ...(j.quiz || [])].forEach((q) => assert.equal(q.opts.filter((o) => o.ok).length, 1));
+  }
+});
