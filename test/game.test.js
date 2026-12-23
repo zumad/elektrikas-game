@@ -112,3 +112,17 @@ test('every line Vytas says has a recording and the music file exists', () => {
   assert.deepEqual([...vytas].sort(), ids.sort());
   for (const f of [...vytas.map((v) => 'vytas/' + v), ...music]) assert.ok(fs.statSync(path.join(__dirname, '../audio', f + '.mp3')).size > 2000, f);
 });
+
+/* Legend */
+test('the legend explains every letter that a job uses', () => {
+  const { LETTERS, BY_JOB } = require('../js/legend.js');
+  const uses = {
+    V: /\d V(?!\p{L})/u, A: /\d A(?!\p{L})/u, mA: /\d mA/, kW: /\d kW/, mm2: /mm²/, ohm: /(^|[^M])Ω/, Mohm: /MΩ/, ms: /\d ms/,
+    B: /"B\d\d|B32/, IP: /IP\d\d/, IPX4: /IPX4/, LED: /LED/, ESO: /ESO/, PE: /PE(?!\p{L})/u,
+  };
+  for (const j of jobs) {
+    BY_JOB[j.id].forEach((k) => assert.ok(LETTERS[k], k));
+    const content = JSON.stringify(j);
+    for (const k in uses) if (uses[k].test(content)) assert.ok(BY_JOB[j.id].includes(k), j.id + ' uses ' + k);
+  }
+});

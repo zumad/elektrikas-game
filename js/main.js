@@ -1,7 +1,7 @@
 /* Screens, navigation and saved progress. */
 (function () {
   'use strict';
-  const { Game, Draw, Engines, Vytas } = self;
+  const { Game, Draw, Engines, Vytas, Legend } = self;
   const app = document.getElementById('app');
   const KEY = 'elektrikas-v1';
   const PINS = {
@@ -34,7 +34,7 @@
     app.innerHTML = '<header class="top band"><div class="in"><button class="btn" data-go="home">Į butą</button><div><h1>' + job.title + '</h1><p>' + (n + 1) + ' darbas · ' + Game.rooms[job.room] + '</p></div><div class="sounds">' + Vytas.controls() + '</div></div></header>' +
       '<main class="band"><div class="in job"><div><div id="vytas" class="vytas"></div><div id="stage"></div><div id="finish" aria-live="polite"></div></div><aside><h2>Tikrame darbe</h2>' +
       (job.pro ? '<p class="pro" style="margin-top:12px">Šį darbą išmok, kad galėtum susikalbėti su elektriku ir įvertinti rezultatą. Pats jo nedaryk.</p>' : '') +
-      '<ul>' + job.facts.map((f) => '<li>' + f + '</li>').join('') + '</ul></aside></div></main>';
+      '<ul>' + job.facts.map((f) => '<li>' + f + '</li>').join('') + '</ul></aside></div></main>' + Legend.html(job.id);
     let slips = 0;
     const stage = document.getElementById('stage'), vytas = Vytas.mount(document.getElementById('vytas'));
     const api = {
